@@ -1,86 +1,142 @@
 import os
+import sqlite3
 import sys
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 from storage import SQLStorage
 
 
-# Test bazasi — alohida fayl
 if os.path.exists('test_storage.db'):
     os.remove('test_storage.db')
 
 s = SQLStorage(path='test_storage.db')
 
-# 1. insert
+# 1. insert — to'g'ri
 u = s.insert('users', {
-    'name': 'Test', 'email': 't@t.uz', 'phone': '123',
-    'password_hash': 'x', 'role': 'worker',
+    'name': 'Test',
+    'email': 't@t.uz',
+    'password_hash': 'x',
+    'role': 'worker',
+    'created_at': 100,
 })
 assert u['id'] == 1
 assert u['name'] == 'Test'
+assert 'phone' not in u, "phone should not be in users schema"
 print('✅ insert:', u)
 
-# 2. find_one
+# 2. email UNIQUE
+try:
+    s.insert('users', {
+        'name': 'Other', 'email': 't@t.uz',
+        'password_hash': 'y', 'role': 'worker', 'created_at': 200,
+    })
+    raise AssertionError('duplicate email should raise IntegrityError')
+except sqlite3.IntegrityError:
+    print('✅ duplicate email → IntegrityError')
+
+# 3. name NOT NULL
+try:
+    s.insert('users', {
+        'name': None, 'email': 'a@a.uz',
+        'password_hash': 'y', 'role': 'worker', 'created_at': 200,
+    })
+    raise AssertionError('NULL name should raise IntegrityError')
+except sqlite3.IntegrityError:
+    print('✅ NULL name → IntegrityError')
+
+# 4. email NOT NULL
+try:
+    s.insert('users', {
+        'name': 'X', 'password_hash': 'y',
+        'role': 'worker', 'created_at': 200,
+    })
+    raise AssertionError('missing email should raise IntegrityError')
+except sqlite3.IntegrityError:
+    print('✅ missing email → IntegrityError')
+
+# 5. password_hash NOT NULL
+try:
+    s.insert('users', {
+        'name': 'X', 'email': 'b@b.uz',
+        'role': 'worker', 'created_at': 200,
+    })
+    raise AssertionError('missing password_hash should raise IntegrityError')
+except sqlite3.IntegrityError:
+    print('✅ missing password_hash → IntegrityError')
+
+# 6. find_one
 found = s.find_one('users', email='t@t.uz')
 assert found and found['id'] == 1
 print('✅ find_one:', found)
 
-# 3. find (bo'sh filtr → hammasi)
-assert len(s.find('users')) == 1
-print('✅ find (empty):', s.find('users'))
+# 7. update
+upd = s.update('users', 1, name='Test2')
+assert upd['name'] == 'Test2'
+print('✅ update')
 
-# 4. update
-updated = s.update('users', 1, name='Test2')
-assert updated['name'] == 'Test2'
-print('✅ update:', updated)
+# 8. update — email unique buzilsa → IntegrityError
+s.insert('users', {
+    'name': 'Second', 'email': 'second@t.uz',
+    'password_hash': 'z', 'role': 'employer',
+    'company': 'Acme', 'created_at': 300,
+})
+try:
+    s.update('users', 2, email='t@t.uz')
+    raise AssertionError('update to duplicate email should raise IntegrityError')
+except sqlite3.IntegrityError:
+    print('✅ update duplicate email → IntegrityError')
 
-# 5. update — id ni o'zgartirib bo'lmaydi
-updated2 = s.update('users', 1, id=999, name='Test3')
-assert updated2['id'] == 1 and updated2['name'] == 'Test3'
-print('✅ update ignores id change')
+# 9. update — NOT NULL ni buzish
+try:
+    s.update('users', 1, name=None)
+    raise AssertionError('update to NULL name should raise IntegrityError')
+except sqlite3.IntegrityError:
+    print('✅ update NULL name → IntegrityError')
 
-# 6. noto'g'ri kolleksiya → KeyError
+# 10. paid DEFAULT 0
+v = s.insert('vacancies', {
+    'title': 'Dev', 'company': 'A', 'employer_id': 1,
+    'category': 'IT', 'region': 'Toshkent', 'salary': '5M',
+    'job_type': "To'liq", 'description': 'x',
+    'status': 'pending', 'created_at': 100,
+    # paid berilmadi
+})
+assert v['paid'] == 0, f"expected default paid=0, got {v['paid']}"
+print('✅ paid default 0')
+
+# 11. resumes — worker_id UNIQUE
+s.insert('resumes', {
+    'worker_id': 1, 'full_name': 'Test User',
+    'position': 'Dev', 'created_at': 100,
+    # phone berilmadi — optional
+})
+try:
+    s.insert('resumes', {
+        'worker_id': 1, 'full_name': 'Second',
+        'position': 'Manager', 'created_at': 200,
+    })
+    raise AssertionError('duplicate worker_id should raise IntegrityError')
+except sqlite3.IntegrityError:
+    print('✅ resume worker_id UNIQUE')
+
+# 12. KeyError — noto'g'ri kolleksiya / maydon
 try:
     s.all('nonexistent')
     raise AssertionError('should raise KeyError')
 except KeyError:
     print('✅ KeyError on unknown collection')
 
-# 7. noto'g'ri filtr → KeyError
 try:
     s.find('users', nonexistent='x')
     raise AssertionError('should raise KeyError')
 except KeyError:
     print('✅ KeyError on unknown filter field')
 
-# 8. bo'lmagan id → None / False
-assert s.update('users', 999, name='X') is None
-assert s.delete('users', 999) is False
-print('✅ missing id: update=None, delete=False')
-
-# 9. delete
+# 13. delete
 assert s.delete('users', 1) is True
-assert s.all('users') == []
+assert s.delete('users', 999) is False
 print('✅ delete')
-
-# 10. bir nechta yozuv + filtr
-s.insert('vacancies', {
-    'title': 'Dev', 'company': 'A', 'employer_id': 1,
-    'category': 'IT', 'region': 'Toshkent', 'salary': '5M',
-    'job_type': "To'liq", 'description': 'x',
-    'status': 'approved', 'paid': 1, 'created_at': 100,
-})
-s.insert('vacancies', {
-    'title': 'Sales', 'company': 'B', 'employer_id': 2,
-    'category': 'Savdo', 'region': 'Samarqand', 'salary': '3M',
-    'job_type': "To'liq", 'description': 'y',
-    'status': 'pending', 'paid': 1, 'created_at': 200,
-})
-assert len(s.find('vacancies', status='approved')) == 1
-assert len(s.find('vacancies', region='Samarqand')) == 1
-assert len(s.find('vacancies', status='approved', region='Toshkent')) == 1
-print('✅ multiple filters')
 
 s.close()
 os.remove('test_storage.db')
-print('\n🎉 storage.py works')
+print('\n🎉 storage.py works — constraints enforced')

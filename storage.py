@@ -7,24 +7,74 @@ Kelajakda PostgreSQL ga o'tish uchun faqat shu faylni o'zgartirish kifoya.
 import sqlite3
 
 
+# Har bir jadval: [(ustun_nomi, SQL_ta'rifi), ...]
+# NOT NULL — majburiy maydon (bo'sh/None bo'lmaydi)
+# UNIQUE   — takrorlanmas
 SCHEMA = {
-    'users':        ['id', 'name', 'email', 'phone', 'password_hash',
-                     'role', 'company', 'created_at'],
-    'admins':       ['id', 'name', 'email', 'phone', 'password_hash',
-                     'created_at'],
-    'vacancies':    ['id', 'title', 'company', 'employer_id', 'category',
-                     'region', 'salary', 'job_type', 'description',
-                     'status', 'paid', 'created_at'],
-    'applications': ['id', 'vacancy_id', 'worker_id', 'message', 'created_at'],
-    'resumes':      ['id', 'worker_id', 'full_name', 'phone', 'position',
-                     'experience', 'education', 'skills', 'created_at'],
-    'saved_jobs':   ['id', 'worker_id', 'vacancy_id', 'created_at'],
-    'payments':     ['id', 'user_id', 'payment_type', 'title',
-                     'amount', 'status', 'created_at'],
+    'users': [
+        ('id',             'INTEGER PRIMARY KEY AUTOINCREMENT'),
+        ('name',           'TEXT NOT NULL'),
+        ('email',          'TEXT NOT NULL UNIQUE'),
+        ('password_hash',  'TEXT NOT NULL'),
+        ('role',           'TEXT NOT NULL'),
+        ('company',        'TEXT'),
+        ('created_at',     'INTEGER NOT NULL'),
+    ],
+    'admins': [
+        ('id',             'INTEGER PRIMARY KEY AUTOINCREMENT'),
+        ('name',           'TEXT NOT NULL'),
+        ('email',          'TEXT NOT NULL UNIQUE'),
+        ('password_hash',  'TEXT NOT NULL'),
+        ('created_at',     'INTEGER NOT NULL'),
+    ],
+    'vacancies': [
+        ('id',             'INTEGER PRIMARY KEY AUTOINCREMENT'),
+        ('title',          'TEXT NOT NULL'),
+        ('company',        'TEXT NOT NULL'),
+        ('employer_id',    'INTEGER NOT NULL'),
+        ('category',       'TEXT NOT NULL'),
+        ('region',         'TEXT NOT NULL'),
+        ('salary',         'TEXT NOT NULL'),
+        ('job_type',       'TEXT NOT NULL'),
+        ('description',    'TEXT NOT NULL'),
+        ('status',         'TEXT NOT NULL'),
+        ('paid',           'INTEGER NOT NULL DEFAULT 0'),
+        ('created_at',     'INTEGER NOT NULL'),
+    ],
+    'applications': [
+        ('id',             'INTEGER PRIMARY KEY AUTOINCREMENT'),
+        ('vacancy_id',     'INTEGER NOT NULL'),
+        ('worker_id',      'INTEGER NOT NULL'),
+        ('message',        'TEXT'),
+        ('created_at',     'INTEGER NOT NULL'),
+    ],
+    'resumes': [
+        ('id',             'INTEGER PRIMARY KEY AUTOINCREMENT'),
+        ('worker_id',      'INTEGER NOT NULL UNIQUE'),
+        ('full_name',      'TEXT NOT NULL'),
+        ('phone',          'TEXT'),                # kontakt — ixtiyoriy
+        ('position',       'TEXT NOT NULL'),
+        ('experience',     'TEXT'),
+        ('education',      'TEXT'),
+        ('skills',         'TEXT'),
+        ('created_at',     'INTEGER NOT NULL'),
+    ],
+    'saved_jobs': [
+        ('id',             'INTEGER PRIMARY KEY AUTOINCREMENT'),
+        ('worker_id',      'INTEGER NOT NULL'),
+        ('vacancy_id',     'INTEGER NOT NULL'),
+        ('created_at',     'INTEGER NOT NULL'),
+    ],
+    'payments': [
+        ('id',             'INTEGER PRIMARY KEY AUTOINCREMENT'),
+        ('user_id',        'INTEGER NOT NULL'),
+        ('payment_type',   'TEXT NOT NULL'),
+        ('title',          'TEXT NOT NULL'),
+        ('amount',         'INTEGER NOT NULL'),
+        ('status',         'TEXT NOT NULL'),
+        ('created_at',     'INTEGER NOT NULL'),
+    ],
 }
-
-INT_FIELDS = {'amount', 'employer_id', 'worker_id', 'vacancy_id',
-              'user_id', 'paid', 'created_at'}
 
 
 class SQLStorage:
@@ -39,16 +89,10 @@ class SQLStorage:
     # ---------- internal ----------
     def _init_schema(self):
         for coll, fields in SCHEMA.items():
-            cols = []
-            for f in fields:
-                if f == 'id':
-                    cols.append('id INTEGER PRIMARY KEY AUTOINCREMENT')
-                elif f in INT_FIELDS:
-                    cols.append(f'{f} INTEGER')
-                else:
-                    cols.append(f'{f} TEXT')
+            cols_sql = ', '.join(f'{name} {definition}'
+                                 for name, definition in fields)
             self._conn.execute(
-                f'CREATE TABLE IF NOT EXISTS {coll} ({", ".join(cols)})'
+                f'CREATE TABLE IF NOT EXISTS {coll} ({cols_sql})'
             )
         self._conn.commit()
 
@@ -56,9 +100,13 @@ class SQLStorage:
         if collection not in SCHEMA:
             raise KeyError(f"Noma'lum kolleksiya: {collection}")
 
+    def _field_names(self, collection):
+        return [name for name, _ in SCHEMA[collection]]
+
     def _check_filters(self, collection, filters):
+        valid = set(self._field_names(collection))
         for k in filters:
-            if k not in SCHEMA[collection]:
+            if k not in valid:
                 raise KeyError(
                     f"'{collection}' da bunday maydon yo'q: {k}"
                 )
@@ -69,12 +117,19 @@ class SQLStorage:
 
     # ---------- public API ----------
     def insert(self, collection, record):
-        """Yangi yozuv qo'shadi. id avtomatik. To'liq yozuvni qaytaradi."""
+        """
+        Yangi yozuv qo'shadi. id avtomatik.
+        Faqat record'da mavjud maydonlar INSERT qilinadi — qolganlari
+        SQLite DEFAULT'idan oladi yoki NOT NULL buzilsa IntegrityError.
+        """
         self._check_collection(collection)
         rec = dict(record)
         rec.pop('id', None)  # AUTOINCREMENT
-        fields = [k for k in SCHEMA[collection] if k != 'id']
-        values = [rec.get(f) for f in fields]
+        valid = [name for name, _ in SCHEMA[collection] if name != 'id']
+        fields = [f for f in valid if f in rec]
+        if not fields:
+            raise ValueError(f"Bo'sh yozuv: {collection}")
+        values = [rec[f] for f in fields]
         placeholders = ','.join('?' * len(fields))
         cur = self._conn.execute(
             f'INSERT INTO {collection} ({",".join(fields)}) '
@@ -87,7 +142,9 @@ class SQLStorage:
     def all(self, collection):
         """Kolleksiyadagi hamma yozuvlarni qaytaradi."""
         self._check_collection(collection)
-        rows = self._conn.execute(f'SELECT * FROM {collection}').fetchall()
+        rows = self._conn.execute(
+            f'SELECT * FROM {collection}'
+        ).fetchall()
         return [self._row(r) for r in rows]
 
     def find(self, collection, **filters):
@@ -133,5 +190,5 @@ class SQLStorage:
         return cur.rowcount > 0
 
     def close(self):
-        """Ulanishni yopadi. Dastur tugaganda chaqiriladi."""
+        """Ulanishni yopadi."""
         self._conn.close()
