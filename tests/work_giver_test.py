@@ -66,9 +66,9 @@ print('✅ my_jobs (all + filter)')
 
 # 9. pay_vacancy
 paid = wg.pay_vacancy(job['id'])
-assert paid['status'] == 'pending'
+assert paid['status'] == 'approved'
 assert paid['paid'] == 1
-print('✅ pay_vacancy → pending, paid=1')
+print('✅ pay_vacancy → approved, paid=1')
 
 # 10. pay_vacancy again → ValueError
 try:

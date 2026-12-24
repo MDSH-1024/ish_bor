@@ -104,7 +104,7 @@ class WorkGiver(User):
             'created_at': int(time.time()),
         })
         return self.storage.update(
-            'vacancies', vacancy_id, status='pending', paid=1
+            'vacancies', vacancy_id, status='approved', paid=1
         )
 
     # ---------- list own ----------
