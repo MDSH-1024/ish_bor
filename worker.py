@@ -131,6 +131,9 @@ class Worker(User):
             raise ValueError("To'liq ism bo'sh bo'lishi mumkin emas")
         if not position or not position.strip():
             raise ValueError("Lavozim bo'sh bo'lishi mumkin emas")
+        if not phone or not phone.strip():
+            raise ValueError("telefon raqam bo'sh bo'lishi mumkin emas")
+
         data = {
             'worker_id': self.id,
             'full_name': full_name.strip(),
