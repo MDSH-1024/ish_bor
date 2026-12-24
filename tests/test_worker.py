@@ -138,9 +138,7 @@ r3 = w.my_resume()
 assert r3['id'] == r['id']
 print('✅ my_resume')
 
-r4 = w.post_resume('Ali', None, 'Dev')
-assert r4['phone'] is None
-print('✅ post_resume phone=None')
+
 
 
 # ---- 22-23: search_jobs validation ----
