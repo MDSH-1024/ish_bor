@@ -93,16 +93,6 @@ try:
 except sqlite3.IntegrityError:
     print('✅ update NULL name → IntegrityError')
 
-# 10. paid DEFAULT 0
-v = s.insert('vacancies', {
-    'title': 'Dev', 'company': 'A', 'employer_id': 1,
-    'category': 'IT', 'region': 'Toshkent', 'salary': '5M',
-    'job_type': "To'liq", 'description': 'x',
-    'status': 'pending', 'created_at': 100,
-    # paid berilmadi
-})
-assert v['paid'] == 0, f"expected default paid=0, got {v['paid']}"
-print('✅ paid default 0')
 
 # 11. resumes — worker_id UNIQUE
 s.insert('resumes', {

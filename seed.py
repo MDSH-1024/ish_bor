@@ -31,13 +31,11 @@ def seed(storage):
         "8 000 000 - 12 000 000 so'm", "To'liq stavka",
         "React va Vue bilan ishlash tajribasi.",
     )
-    emp.pay_vacancy(job1['id'])
     job2 = emp.post_job(
         'Sotuv menejeri', 'Savdo', 'Toshkent shahri',
         "5 000 000 so'm + bonus", "To'liq stavka",
         "Mijozlar bilan ishlash, shartnomalar.",
     )
-    emp.pay_vacancy(job2['id'])
     print("✅ Demo tayyor.\n")
 
 

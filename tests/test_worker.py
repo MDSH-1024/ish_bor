@@ -19,21 +19,21 @@ v1 = s.insert('vacancies', {
     'employer_id': 100, 'category': 'IT va Telekom', 'region': 'Toshkent shahri',
     'salary': '5M', 'job_type': "To'liq",
     'description': 'React va Vue bilish kerak',
-    'status': 'approved', 'paid': 1, 'created_at': int(time.time()),
+      'created_at': int(time.time()),
 })
 v2 = s.insert('vacancies', {
     'title': 'Sotuv menejeri', 'company': 'Beta',
     'employer_id': 101, 'category': 'Savdo', 'region': 'Samarqand',
     'salary': '3M', 'job_type': "To'liq",
     'description': 'Mijozlar bilan ishlash',
-    'status': 'approved', 'paid': 1, 'created_at': int(time.time()),
+     'created_at': int(time.time()),
 })
 v3_pending = s.insert('vacancies', {
     'title': 'Grafik dizayner', 'company': 'Gamma',
     'employer_id': 102, 'category': 'Marketing', 'region': 'Toshkent',
     'salary': '4M', 'job_type': "To'liq",
     'description': 'Figma',
-    'status': 'pending', 'paid': 1, 'created_at': int(time.time()),
+     'created_at': int(time.time()),
 })
 
 # ---- 1-6: search ----

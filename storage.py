@@ -38,8 +38,6 @@ SCHEMA = {
         ('salary',         'TEXT NOT NULL'),
         ('job_type',       'TEXT NOT NULL'),
         ('description',    'TEXT NOT NULL'),
-        ('status',         'TEXT NOT NULL'),
-        ('paid',           'INTEGER NOT NULL DEFAULT 0'),
         ('created_at',     'INTEGER NOT NULL'),
     ],
     'applications': [
@@ -64,15 +62,6 @@ SCHEMA = {
         ('id',             'INTEGER PRIMARY KEY AUTOINCREMENT'),
         ('worker_id',      'INTEGER NOT NULL'),
         ('vacancy_id',     'INTEGER NOT NULL'),
-        ('created_at',     'INTEGER NOT NULL'),
-    ],
-    'payments': [
-        ('id',             'INTEGER PRIMARY KEY AUTOINCREMENT'),
-        ('user_id',        'INTEGER NOT NULL'),
-        ('payment_type',   'TEXT NOT NULL'),
-        ('title',          'TEXT NOT NULL'),
-        ('amount',         'INTEGER NOT NULL'),
-        ('status',         'TEXT NOT NULL'),
         ('created_at',     'INTEGER NOT NULL'),
     ],
 }

@@ -83,7 +83,7 @@ def current_user(request: Request):
 # ============ ROUTES ============
 @app.get('/', response_class=HTMLResponse)
 def home(request: Request):
-    vac = [v for v in storage.all('vacancies') if v['status'] == 'approved']
+    vac = storage.all('vacancies')
     return templates.TemplateResponse(request, 'home.html', {
         'user': current_user(request),
         'vacancies_count': len(vac),

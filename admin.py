@@ -68,7 +68,7 @@ class Admin:
     def list_users(self):
         return self.storage.all('users')
 
-    def list_vacancies(self, status=None):
+    def list_vacancies(self):
         if status:
             return self.storage.find('vacancies', status=status)
         return self.storage.all('vacancies')
@@ -77,21 +77,10 @@ class Admin:
     def list_employers(self):
         return self.storage.find('users', role='employer')
 
-    def list_payments(self):
-        return self.storage.all('payments')
-
+    
     # ---------- vacancy management ----------
     
-    def reject_vacancy(self, vacancy_id):
-        vac = self.storage.find_one('vacancies', id=vacancy_id)
-        if not vac:
-            raise ValueError(f"Vakansiya topilmadi: id={vacancy_id}")
-        if vac['status'] != 'approved':
-            raise ValueError(
-                f"Faqat 'approved' rad etiladi (status={vac['status']})"
-            )
-        return self.storage.update('vacancies', vacancy_id, status='rejected')
-
+    
     def delete_vacancy(self, vacancy_id):
         if not self.storage.find_one('vacancies', id=vacancy_id):
             raise ValueError(f"Vakansiya topilmadi: id={vacancy_id}")
@@ -160,14 +149,5 @@ class Admin:
             'workers': sum(1 for u in users if u['role'] == 'worker'),
             'employers': sum(1 for u in users if u['role'] == 'employer'),
             'total_vacancies': len(vac),
-            'pending_payment_vacancies': sum(
-                1 for v in vac if v['status'] == 'pending_payment'),
-            'approved_vacancies': sum(
-                1 for v in vac if v['status'] == 'approved'),
-            'rejected_vacancies': sum(
-                1 for v in vac if v['status'] == 'rejected'),
-            'total_applications': len(apps),
-            'total_payments': len(pays),
-            'total_income': sum(p['amount'] for p in pays
-                                if p['status'] == 'success'),
+            'total_applications': len(apps)
         }

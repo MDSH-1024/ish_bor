@@ -7,3 +7,4 @@ ishbor.json
 ishbor.db
 test.json
 test.sql
+*.db

@@ -24,11 +24,7 @@ e1 = WorkGiver.register(s, 'Aziz', 'aziz@t.uz', 'pw123456', 'Acme')
 e2 = WorkGiver.register(s, 'Bek',  'bek@t.uz',  'pw123456', 'Beta')
 
 # 5 ta vakansiya (har xil status)
-v_draft = e1.post_job('Draft', 'IT va Telekom', 'Toshkent shahri',
-                      '5M', "To'liq stavka", 'desc')               # pending_payment
-v_approved1 = e1.pay_vacancy(
-    e1.post_job('Approved1', 'IT va Telekom', 'Toshkent shahri',
-                '5M', "To'liq stavka", 'desc')['id'])             # approved
+v_draft = e1.post_job('Draft', 'IT va Telekom', 'Toshkent shahr
 v_approved2 = e1.pay_vacancy(
     e1.post_job('Approved2', 'Savdo', 'Samarqand',
                 '3M', "To'liq stavka", 'desc')['id'])             # approved

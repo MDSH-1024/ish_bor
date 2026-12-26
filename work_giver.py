@@ -12,8 +12,7 @@ class WorkGiver(User):
     """Ish beruvchi. E'lon joylash — 5 000 so'm (pay_vacancy'da)."""
 
     ROLE = 'employer'
-    JOB_PRICE = 5000
-
+    
     # ---------- register (company majburiy) ----------
     @classmethod
     def register(cls, storage, name, email, password, company=''):
@@ -69,59 +68,17 @@ class WorkGiver(User):
             'salary': salary.strip(),
             'job_type': job_type,
             'description': description.strip(),
-            'status': 'pending_payment',
-            'paid': 0,
             'created_at': int(time.time()),
         })
-
-    # ---------- pay_vacancy ----------
-    def pay_vacancy(self, vacancy_id):
-        """
-        Draft'ni to'laydi: status pending_payment → pending, paid 0 → 1.
-        Payment record yaratadi.
-
-        Xato → ValueError:
-          - vakansiya yo'q
-          - boshqa workgiver'niki
-          - status != 'pending_payment'
-        """
-        vac = self.storage.find_one('vacancies', id=vacancy_id)
-        if not vac:
-            raise ValueError(f"Vakansiya topilmadi: id={vacancy_id}")
-        if vac['employer_id'] != self.id:
-            raise ValueError("Bu vakansiya sizga tegishli emas")
-        if vac['status'] != 'pending_payment':
-            raise ValueError(
-                f"Bu vakansiya to'lovni kutmaydi (status={vac['status']})"
-            )
-
-        self.storage.insert('payments', {
-            'user_id': self.id,
-            'payment_type': 'vacancy',
-            'title': vac['title'],
-            'amount': self.JOB_PRICE,
-            'status': 'success',
-            'created_at': int(time.time()),
-        })
-        return self.storage.update(
-            'vacancies', vacancy_id, status='approved', paid=1
-        )
 
     # ---------- list own ----------
-    def my_jobs(self, status=None):
+    def my_jobs(self,):
         """O'z e'lonlari (ixtiyoriy status bo'yicha), eng yangisi birinchi."""
-        if status:
-            jobs = self.storage.find('vacancies',
-                                     employer_id=self.id, status=status)
-        else:
-            jobs = self.storage.find('vacancies', employer_id=self.id)
+        
+        jobs = self.storage.find('vacancies', employer_id=self.id)
         return sorted(jobs, key=lambda j: j['created_at'], reverse=True)
 
-    def my_payments(self):
-        """To'lovlar tarixi (eng yangisi birinchi)."""
-        pays = self.storage.find('payments', user_id=self.id)
-        return sorted(pays, key=lambda p: p['created_at'], reverse=True)
-
+    
     # ---------- applications ----------
     def view_applications(self, vacancy_id=None):
         """

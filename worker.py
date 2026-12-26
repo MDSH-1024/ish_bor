@@ -36,7 +36,7 @@ class Worker(User):
             )
         
 
-        jobs = self.storage.find('vacancies', status='approved')
+        jobs = self.storage.find('vacancies')
         kw = (keyword or '').lower().strip()
         out = []
         for j in jobs:
@@ -61,8 +61,6 @@ class Worker(User):
         vac = self.storage.find_one('vacancies', id=vacancy_id)
         if not vac:
             raise ValueError(f"Vakansiya topilmadi: id={vacancy_id}")
-        if vac['status'] != 'approved':
-            raise ValueError("Bu vakansiya faol emas (tasdiqlanmagan)")
         if self.storage.find_one('applications',
                                  vacancy_id=vacancy_id, worker_id=self.id):
             raise ValueError("Siz bu vakansiyaga allaqachon ariza yuborgansiz")
