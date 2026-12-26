@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>{% block title %}ISH BOR{% endblock %}</title>
+  <link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+  <header>
+    <div class="container nav">
+      <a href="/" class="logo">ISH <span>BOR</span></a>
+      <nav>
+        <a href="/">Bosh sahifa</a>
+        <a href="/jobs">Ish qidirish</a>
+        <a href="/services">Xizmatlar</a>
+        {% if user %}
+          {% if user.role == 'worker' %}<a href="/cabinet">Kabinet</a>
+          {% elif user.role == 'employer' %}<a href="/employer">Kabinet</a>
+          {% elif user.role == 'admin' %}<a href="/admin">Admin</a>
+          {% endif %}
+          <a href="/logout">Chiqish</a>
+        {% else %}
+          <a href="/login">Kirish</a>
+          <a href="/register">Ro‘yxatdan</a>
+        {% endif %}
+      </nav>
+    </div>
+  </header>
+
+  <main>{% block content %}{% endblock %}</main>
+
+  <footer>
+    <div class="container">
+      <p>© 2026 ISH BOR — Ish topish platformasi</p>
+      <p>📞 {{ ADMIN_PHONE }} · ✈️ <a href="{{ ADMIN_TG }}">@umidjonadilov1</a></p>
+    </div>
+  </footer>
+</body>
+</html>

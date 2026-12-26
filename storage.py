@@ -5,6 +5,7 @@ Faqat SQLite bilan ishlaydi.
 Kelajakda PostgreSQL ga o'tish uchun faqat shu faylni o'zgartirish kifoya.
 """
 import sqlite3
+import threading
 
 
 # Har bir jadval: [(ustun_nomi, SQL_ta'rifi), ...]
@@ -82,8 +83,9 @@ class SQLStorage:
 
     def __init__(self, path='ishbor.db'):
         self.path = path
-        self._conn = sqlite3.connect(path)
+        self._conn = sqlite3.connect(path, check_same_thread=False)
         self._conn.row_factory = sqlite3.Row
+        self._lock = threading.RLock()
         self._init_schema()
 
     # ---------- internal ----------
@@ -131,13 +133,15 @@ class SQLStorage:
             raise ValueError(f"Bo'sh yozuv: {collection}")
         values = [rec[f] for f in fields]
         placeholders = ','.join('?' * len(fields))
-        cur = self._conn.execute(
-            f'INSERT INTO {collection} ({",".join(fields)}) '
-            f'VALUES ({placeholders})',
-            values
-        )
-        self._conn.commit()
-        return self.find_one(collection, id=cur.lastrowid)
+        with self._lock:
+            cur = self._conn.execute(
+                f'INSERT INTO {collection} ({",".join(fields)}) '
+                f'VALUES ({placeholders})',
+                values
+            )
+            new_id = cur.lastrowid
+            self._conn.commit()
+        return self.find_one(collection, id=new_id)
 
     def all(self, collection):
         """Kolleksiyadagi hamma yozuvlarni qaytaradi."""
@@ -173,20 +177,23 @@ class SQLStorage:
         if not fields:
             return None
         sets = ', '.join(f'{k}=?' for k in fields)
-        self._conn.execute(
-            f'UPDATE {collection} SET {sets} WHERE id=?',
-            list(fields.values()) + [id]
-        )
-        self._conn.commit()
+        
+        with self._lock:
+            self._conn.execute(
+                f'UPDATE {collection} SET {sets} WHERE id=?',
+                list(fields.values()) + [id]
+            )
+            self._conn.commit()
         return self.find_one(collection, id=id)
 
     def delete(self, collection, id):
         """Yozuvni o'chiradi. True = o'chdi, False = topilmadi."""
         self._check_collection(collection)
-        cur = self._conn.execute(
-            f'DELETE FROM {collection} WHERE id=?', (id,)
-        )
-        self._conn.commit()
+        with self._lock:
+            cur = self._conn.execute(
+                f'DELETE FROM {collection} WHERE id=?', (id,)
+            )
+            self._conn.commit()
         return cur.rowcount > 0
 
     def close(self):

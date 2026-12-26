@@ -43,3 +43,30 @@ JOB_TYPES = [
     'Shartnoma asosida',
     'Amaliyot',
 ]
+
+SERVICES = [
+    {'id': 'resume_simple', 'name': 'Oddiy rezyume',
+     'price': 5000, 'unit': "so'm",
+     'desc': "Ma'lumotlaringiz asosida oddiy rezyume"},
+    {'id': 'resume_pro', 'name': 'Professional CV',
+     'price': 10000, 'unit': "so'm",
+     'desc': "Zamonaviy dizaynda professional CV"},
+    {'id': 'slides', 'name': 'Slayd tayyorlash',
+     'price': 15000, 'unit': "so'mdan",
+     'desc': "Taqdimotlar uchun chiroyli slaydlar"},
+    {'id': 'ai_video', 'name': 'AI video',
+     'price': 100000, 'unit': "so'mdan",
+     'desc': "Sun'iy intellekt yordamida videolar"},
+    {'id': 'tg_bot', 'name': 'Telegram bot yaratish',
+     'price': 500000, 'unit': "so'mdan",
+     'desc': "Biznesingiz uchun bot"},
+    {'id': 'website', 'name': 'Sayt yaratish',
+     'price': 100, 'unit': "$ dan",
+     'desc': "Landing page yoki onlayn do'kon"},
+    {'id': 'mobile', 'name': 'Mobil ilova yaratish',
+     'price': None, 'unit': "Kelishiladi",
+     'desc': "iOS va Android uchun mobil ilovalar"},
+]
+
+ADMIN_TG = 'https://t.me/umidjonadilov1'
+ADMIN_PHONE = '77 166 08 17'

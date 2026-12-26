@@ -1,0 +1,31 @@
+{% extends "base.html" %}
+{% block title %}Bosh sahifa — ISH BOR{% endblock %}
+{% block content %}
+<section class="hero">
+  <div class="container">
+    <h1>O‘zingizga mos ishni <em>bugun</em> toping</h1>
+    <p>Ish beruvchilar va ish qidiruvchilarni bog‘laydigan zamonaviy platforma.</p>
+    <a href="/jobs" class="btn">Ish qidirish</a>
+  </div>
+</section>
+
+<section class="container stats">
+  <div class="stat"><b>{{ vacancies_count }}</b><span>Faol vakansiyalar</span></div>
+  <div class="stat"><b>{{ users_count }}</b><span>Foydalanuvchilar</span></div>
+  <div class="stat"><b>100%</b><span>Bepul</span></div>
+</section>
+
+<section class="container">
+  <h2>Xizmatlarimiz</h2>
+  <div class="services">
+    {% for s in SERVICES %}
+    <div class="service">
+      <h3>{{ s.name }}</h3>
+      <p class="price">{% if s.price %}{{ '{:,}'.format(s.price).replace(',', ' ') }} {{ s.unit }}{% else %}Kelishiladi{% endif %}</p>
+      <p>{{ s.desc }}</p>
+      <a href="{{ ADMIN_TG }}" class="btn sm" target="_blank">Admin bilan bog‘lanish</a>
+    </div>
+    {% endfor %}
+  </div>
+</section>
+{% endblock %}

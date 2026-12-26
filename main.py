@@ -5,111 +5,14 @@ Admin credentials kodda YO'Q — .env yoki interaktiv orqali.
 """
 import os
 from storage import SQLStorage
-from constants import REGIONS, CATEGORIES, JOB_TYPES
+from constants import REGIONS, CATEGORIES, JOB_TYPES, SERVICES, ADMIN_TG, ADMIN_PHONE
 from user import User
 from worker import Worker
 from work_giver import WorkGiver
 from admin import Admin
+from seed import load_env, seed, seed_admin
 
 
-ADMIN_TG = 'https://t.me/umidjonadilov1'
-ADMIN_PHONE = '77 166 08 17'
-
-SERVICES = [
-    {'id': 'resume_simple', 'name': 'Oddiy rezyume',
-     'price': 5000, 'unit': "so'm",
-     'desc': "Ma'lumotlaringiz asosida oddiy rezyume"},
-    {'id': 'resume_pro', 'name': 'Professional CV',
-     'price': 10000, 'unit': "so'm",
-     'desc': "Zamonaviy dizaynda professional CV"},
-    {'id': 'slides', 'name': 'Slayd tayyorlash',
-     'price': 15000, 'unit': "so'mdan",
-     'desc': "Taqdimotlar uchun chiroyli slaydlar"},
-    {'id': 'ai_video', 'name': 'AI video',
-     'price': 100000, 'unit': "so'mdan",
-     'desc': "Sun'iy intellekt yordamida videolar"},
-    {'id': 'tg_bot', 'name': 'Telegram bot yaratish',
-     'price': 500000, 'unit': "so'mdan",
-     'desc': "Biznesingiz uchun avtomatlashtirilgan bot"},
-    {'id': 'website', 'name': 'Sayt yaratish',
-     'price': 100, 'unit': "$ dan",
-     'desc': "Landing page yoki onlayn do'kon"},
-    {'id': 'mobile', 'name': 'Mobil ilova yaratish',
-     'price': None, 'unit': "Kelishiladi",
-     'desc': "iOS va Android uchun mobil ilovalar"},
-]
-
-
-# ============================== ENV ==============================
-def load_env(path='.env'):
-    """Oddiy .env loader (pip kerak emas)."""
-    if not os.path.exists(path):
-        return
-    with open(path, encoding='utf-8') as f:
-        for line in f:
-            line = line.strip()
-            if line and not line.startswith('#') and '=' in line:
-                k, v = line.split('=', 1)
-                os.environ.setdefault(k.strip(), v.strip())
-
-
-# ============================== SEED ==============================
-def seed(storage):
-    """Demo users + demo vakansiyalar. Admin YO'Q — seed_admin alohida."""
-    if storage.find_one('users', email='aziz@mail.uz'):
-        return
-    print("🌱 Seed: demo ma'lumotlar...")
-    emp = WorkGiver.register(storage, 'Aziz Karimov',
-                             'aziz@mail.uz', 'aziz1234', 'TechnoSoft MChJ')
-    Worker.register(storage, 'Dilnoza Yusupova',
-                    'dilnoza@mail.uz', 'dilnoza1')
-    job1 = emp.post_job(
-        'Frontend dasturchi', 'IT va Telekom', 'Toshkent shahri',
-        "8 000 000 - 12 000 000 so'm", "To'liq stavka",
-        "React va Vue bilan ishlash tajribasi. Jamoada ishlash ko'nikmasi.",
-    )
-    emp.pay_vacancy(job1['id'])
-    job2 = emp.post_job(
-        'Sotuv menejeri', 'Savdo', 'Toshkent shahri',
-        "5 000 000 so'm + bonus", "To'liq stavka",
-        "Mijozlar bilan ishlash, shartnomalar tuzish, sotuv rejasini bajarish.",
-    )
-    emp.pay_vacancy(job2['id'])
-    print("✅ Demo tayyor.\n")
-
-
-def seed_admin(storage):
-    """Admin — .env'dan yoki interaktiv. Kodda parol YO'Q."""
-    if storage.all('admins'):
-        return
-    email = os.environ.get('ADMIN_EMAIL')
-    pwd = os.environ.get('ADMIN_PASSWORD')
-    if email and pwd and pwd != 'CHANGE_ME_STRONG_PASSWORD':
-        try:
-            Admin.create(storage, 'Administrator', email, pwd)
-            print(f"✅ Admin (.env'dan): {email}\n")
-            return
-        except ValueError as e:
-            print(f"❌ Admin (.env): {e}\n")
-    print("⚠️  Admin topilmadi.")
-    print("   .env orqali yoki interaktiv yarating.")
-    print("   (Keyin: python create_admin.py)\n")
-    while True:
-        email = input("Admin email (bo'sh = o'tkazish): ").strip()
-        if not email:
-            print("⚠️  Admin yaratilmadi. Keyin create_admin.py ishlatasiz.\n")
-            return
-        if '@' not in email:
-            print("  ❌ Email noto'g'ri"); continue
-        pwd = input("Parol (8+): ").strip()
-        if len(pwd) < 8:
-            print("  ❌ Kamida 8 belgi"); continue
-        try:
-            Admin.create(storage, 'Administrator', email, pwd)
-            print(f"  ✅ Admin yaratildi: {email}\n")
-            return
-        except ValueError as e:
-            print(f"  ❌ {e}")
 
 
 # ============================== PAYMENT ==============================
@@ -184,6 +87,7 @@ class CLI:
     def __init__(self, storage):
         self.storage = storage
         self.user = None
+        
 
     def run(self):
         while True:
@@ -226,8 +130,10 @@ class CLI:
             u = cls.authenticate(self.storage, email, pwd)
             if u:
                 self.user = u
-                role_uz = {'admin': 'Admin', 'worker': 'Ish qidiruvchi',
-                           'employer': 'Ish beruvchi'}.get(u.role, u.role)
+                role_uz = {
+                    Admin: 'Admin',
+                    Worker: 'Ish qidiruvchi',
+                    WorkGiver: 'Ish beruvchi'}[cls]
                 print(f'\n✅ Xush kelibsiz, {u.name} ({role_uz})!')
                 return
         print("\n❌ Email yoki parol noto'g'ri")
