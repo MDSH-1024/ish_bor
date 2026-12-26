@@ -1,55 +1,25 @@
 # main.py
 """
-ISH BOR — kirish nuqtasi (CLI).
-Admin credentials kodda YO'Q — .env yoki interaktiv orqali.
+ISH BOR — CLI (dev tool).
+To'lov yo'q: faqat ish qidirish, e'lon joylash, admin boshqaruv.
+Xizmatlar — statik ro'yxat + Telegram link.
 """
-import os
 from storage import SQLStorage
-from constants import REGIONS, CATEGORIES, JOB_TYPES, SERVICES, ADMIN_TG, ADMIN_PHONE
-from user import User
+from constants import (
+    REGIONS, CATEGORIES, JOB_TYPES,
+    SERVICES, ADMIN_TG, ADMIN_PHONE,
+)
+from seed import load_env, seed, seed_admin
 from worker import Worker
 from work_giver import WorkGiver
 from admin import Admin
-from seed import load_env, seed, seed_admin
 
 
-
-
-# ============================== PAYMENT ==============================
-class PaymentSimulator:
-    """Demo to'lov (karta formati tekshiriladi). Real Click/Payme emas."""
-
-    @staticmethod
-    def process(title, amount):
-        print(f"\n💳 To'lov: {title}")
-        print(f"   Summa: {amount:,} so'm".replace(',', ' '))
-        card = input('   Karta raqami (16 xona): ').strip().replace(' ', '')
-        if len(card) != 16 or not card.isdigit():
-            print("   ❌ Karta raqami noto'g'ri (16 xona kerak)")
-            return None
-        exp = input('   Muddat (MM/YY): ').strip()
-        if len(exp) != 5 or exp[2] != '/':
-            print("   ❌ Muddat MM/YY formatida bo'lishi kerak")
-            return None
-        mm_str = exp[:2]
-        if not mm_str.isdigit() or not (1 <= int(mm_str) <= 12):
-            print("   ❌ Oy noto'g'ri (01-12)")
-            return None
-        cvv = input('   CVV (3 xona): ').strip()
-        if len(cvv) != 3 or not cvv.isdigit():
-            print("   ❌ CVV 3 xona bo'lishi kerak")
-            return None
-        print('   ⏳ Tasdiqlanmoqda...')
-        print("   ✅ To'lov muvaffaqiyatli!")
-        return {'card': '**** **** **** ' + card[-4:]}
-
-
-# ============================== HELPERS ==============================
 def print_services():
     print('\n=== XIZMATLARIMIZ ===')
     for i, s in enumerate(SERVICES, 1):
-        p = 'Kelishiladi' if s['price'] is None \
-            else f"{s['price']:,} {s['unit']}".replace(',', ' ')
+        p = ('Kelishiladi' if s['price'] is None
+             else f"{s['price']:,} {s['unit']}".replace(',', ' '))
         print(f"  {i}. {s['name']} — {p}")
         print(f"     {s['desc']}")
     print(f"\n📞  {ADMIN_PHONE}")
@@ -82,12 +52,10 @@ def choose_required(title, items):
     return None
 
 
-# ============================== CLI ==============================
 class CLI:
     def __init__(self, storage):
         self.storage = storage
         self.user = None
-        
 
     def run(self):
         while True:
@@ -131,9 +99,10 @@ class CLI:
             if u:
                 self.user = u
                 role_uz = {
-                    Admin: 'Admin',
-                    Worker: 'Ish qidiruvchi',
-                    WorkGiver: 'Ish beruvchi'}[cls]
+                    Admin:     'Admin',
+                    Worker:    'Ish qidiruvchi',
+                    WorkGiver: 'Ish beruvchi',
+                }[cls]
                 print(f'\n✅ Xush kelibsiz, {u.name} ({role_uz})!')
                 return
         print("\n❌ Email yoki parol noto'g'ri")
@@ -163,16 +132,20 @@ class CLI:
         kw = input("Kalit so'z (bo'sh = hammasi): ").strip().lower()
         region = choose_from_list('Hudud', REGIONS)
         category = choose_from_list('Kategoriya', CATEGORIES)
-        jobs = self.storage.find('vacancies', status='approved')
+        jobs = self.storage.all('vacancies')
         out = []
         for j in jobs:
             blob = f"{j['title']} {j['company']} {j['description'] or ''}".lower()
-            if kw and kw not in blob: continue
-            if region and j['region'] != region: continue
-            if category and j['category'] != category: continue
+            if kw and kw not in blob:
+                continue
+            if region and j['region'] != region:
+                continue
+            if category and j['category'] != category:
+                continue
             out.append(j)
         if not out:
-            print('\nHech narsa topilmadi.'); return
+            print('\nHech narsa topilmadi.')
+            return
         print(f'\n{len(out)} ta vakansiya:')
         for j in out:
             print(f"\n  [{j['id']}] {j['title']}")
@@ -216,7 +189,8 @@ class CLI:
             print(f"     🏢 {j['company']} | 📍 {j['region']} | 💰 {j['salary']}")
             print(f"     {j['description'][:150]}")
         vid = input("\nVakansiya ID (bo'sh = qaytish): ").strip()
-        if not vid.isdigit(): return
+        if not vid.isdigit():
+            return
         vid = int(vid)
         act = input("(A)riza / (S)aqalash / (O)'chirish: ").strip().lower()
         if act == 'a':
@@ -259,6 +233,24 @@ class CLI:
         print(f'\n{len(jobs)} ta saqlangan:')
         for j in jobs:
             print(f"  [{j['id']}] {j['title']} — {j['company']} — {j['salary']}")
+        vid = input("\nVakansiya ID (bo'sh = qaytish): ").strip()
+        if not vid.isdigit():
+            return
+        vid = int(vid)
+        job = next((j for j in jobs if j['id'] == vid), None)
+        if not job:
+            print('❌ Topilmadi'); return
+        act = input("(A)riza / (O)'chirish: ").strip().lower()
+        if act == 'a':
+            msg = input('Xabar (ixtiyoriy): ').strip()
+            try:
+                self.user.apply_to_job(vid, msg)
+                print('✅ Ariza yuborildi!')
+            except ValueError as e:
+                print(f'❌ {e}')
+        elif act == 'o':
+            print('✅ Olib tashlandi' if self.user.unsave_job(vid)
+                  else '⚠️  Topilmadi')
 
     def worker_resume(self):
         r = self.user.my_resume()
@@ -290,22 +282,18 @@ class CLI:
     # ---------------- EMPLOYER ----------------
     def menu_employer(self):
         print(f'\n--- Ish beruvchi: {self.user.company} ---')
-        print("  1. Yangi e'lon (draft)")
+        print("  1. Yangi e'lon joylash")
         print("  2. Mening e'lonlarim")
-        print("  3. Draftni to'lash (5 000 so'm)")
-        print("  4. Arizalarni ko'rish")
-        print("  5. To'lovlar tarixi")
-        print("  6. Xizmatlarimiz")
-        print("  7. Admin bilan bog'lanish")
+        print("  3. Arizalarni ko'rish")
+        print("  4. Xizmatlarimiz")
+        print("  5. Admin bilan bog'lanish")
         print("  0. Chiqish (logout)")
         c = input('\nTanlang: ').strip()
         if   c == '1': self.employer_post()
         elif c == '2': self.employer_my_jobs()
-        elif c == '3': self.employer_pay()
-        elif c == '4': self.employer_apps()
-        elif c == '5': self.employer_pays()
-        elif c == '6': print_services()
-        elif c == '7': print_contact()
+        elif c == '3': self.employer_apps()
+        elif c == '4': print_services()
+        elif c == '5': print_contact()
         elif c == '0': self.user = None
 
     def employer_post(self):
@@ -322,51 +310,17 @@ class CLI:
         try:
             job = self.user.post_job(title, category, region,
                                      salary, job_type, desc)
-            print(f"\n✅ Draft (ID: {job['id']}). '3' orqali to'lash kerak.")
+            print(f"\n✅ E'lon joylandi (ID: {job['id']}) — worker'lar ko'radi.")
         except ValueError as e:
             print(f'❌ {e}')
 
     def employer_my_jobs(self):
-        drafts = self.user.my_jobs(status='pending_payment')
-        approved = self.user.my_jobs(status='approved')
-        rejected = self.user.my_jobs(status='rejected')
-        if drafts:
-            print(f"\n📝 To'lanmagan drafts ({len(drafts)}):")
-            for j in drafts:
-                print(f"  [{j['id']}] {j['title']} — {j['salary']}")
-        if approved:
-            print(f"\n✅ Faol e'lonlar ({len(approved)}):")
-            for j in approved:
-                print(f"  [{j['id']}] {j['title']} — {j['salary']}")
-        if rejected:
-            print(f"\n❌ Rad etilganlar ({len(rejected)}):")
-            for j in rejected:
-                print(f"  [{j['id']}] {j['title']} — {j['salary']}")
-        if not (drafts or approved or rejected):
-            print("E'lonlar yo'q.")
-
-    def employer_pay(self):
-        drafts = self.user.my_jobs(status='pending_payment')
-        if not drafts:
-            print("To'lanmagan drafts yo'q."); return
-        print("\nTo'lanmagan drafts:")
-        for j in drafts:
-            print(f"  [{j['id']}] {j['title']} — "
-                  f"{WorkGiver.JOB_PRICE:,} so'm".replace(',', ' '))
-        vid = input("\nTo'lash uchun ID: ").strip()
-        if not vid.isdigit(): return
-        vid = int(vid)
-        job = next((j for j in drafts if j['id'] == vid), None)
-        if not job:
-            print('❌ Topilmadi'); return
-        pay = PaymentSimulator.process(job['title'], WorkGiver.JOB_PRICE)
-        if not pay:
-            print("❌ To'lov bekor qilindi."); return
-        try:
-            self.user.pay_vacancy(vid)
-            print("✅ E'lon faol bo'ldi (worker'lar ko'radi).")
-        except ValueError as e:
-            print(f'❌ {e}')
+        jobs = self.user.my_jobs()
+        if not jobs:
+            print("E'lonlar yo'q."); return
+        print(f'\n{len(jobs)} ta e\'lon:')
+        for j in jobs:
+            print(f"  [{j['id']}] {j['title']} — {j['region']} — {j['salary']}")
 
     def employer_apps(self):
         apps = self.user.view_applications()
@@ -384,62 +338,42 @@ class CLI:
             if a['message']:
                 print(f"     💬 {a['message']}")
 
-    def employer_pays(self):
-        pays = self.user.my_payments()
-        if not pays:
-            print("To'lovlar yo'q."); return
-        for p in pays:
-            amt = f"{p['amount']:,}".replace(',', ' ')
-            print(f"  {p['title']} — {amt} so'm — {p['status']}")
-
     # ---------------- ADMIN ----------------
     def menu_admin(self):
         print(f'\n--- ADMIN: {self.user.name} ---')
         print("  1. Statistika")
-        print("  2. Vakansiyalar (filtr)")
-        print("  3. Vakansiyani rad etish")
-        print("  4. Foydalanuvchilar")
-        print("  5. Foydalanuvchini o'chirish")
-        print("  6. Rolni o'zgartirish")
-        print("  7. To'lovlar")
+        print("  2. Barcha vakansiyalar")
+        print("  3. Foydalanuvchilar")
+        print("  4. Foydalanuvchini o'chirish")
+        print("  5. Rolni o'zgartirish")
         print("  0. Chiqish (logout)")
         c = input('\nTanlang: ').strip()
         if   c == '1': self.admin_stats()
         elif c == '2': self.admin_vacancies()
-        elif c == '3': self.admin_reject()
-        elif c == '4': self.admin_users()
-        elif c == '5': self.admin_delete_user()
-        elif c == '6': self.admin_change_role()
-        elif c == '7': self.admin_pays()
+        elif c == '3': self.admin_users()
+        elif c == '4': self.admin_delete_user()
+        elif c == '5': self.admin_change_role()
         elif c == '0': self.user = None
 
     def admin_stats(self):
         s = self.user.statistics()
         print('\n📊 STATISTIKA')
         for k, v in s.items():
-            if k == 'total_income':
-                print(f"  {k}: {v:,} so'm".replace(',', ' '))
-            else:
-                print(f"  {k}: {v}")
+            print(f"  {k}: {v}")
 
     def admin_vacancies(self):
-        print("\nFiltr: (h)ammasi / (a)pproved / (p)pending_payment / (r)ejected")
-        f = input('Tanlang: ').strip().lower()
-        status = {'a': 'approved', 'p': 'pending_payment',
-                  'r': 'rejected'}.get(f)
-        jobs = self.user.list_vacancies(status=status)
+        jobs = self.user.list_vacancies()
         if not jobs:
-            print('Topilmadi.'); return
-        print(f'\n{len(jobs)} ta:')
+            print("Vakansiyalar yo'q."); return
+        print(f'\n{len(jobs)} ta vakansiya:')
         for j in jobs:
-            print(f"  [{j['id']}] {j['title']} — {j['company']} — {j['status']}")
-
-    def admin_reject(self):
-        vid = input('Rad etish uchun vakansiya ID: ').strip()
-        if not vid.isdigit(): return
+            print(f"  [{j['id']}] {j['title']} — {j['company']} — {j['region']}")
+        vid = input("\nO'chirish uchun ID (bo'sh = qaytish): ").strip()
+        if not vid.isdigit():
+            return
         try:
-            self.user.reject_vacancy(int(vid))
-            print('✅ Rad etildi (yashirildi)')
+            self.user.delete_vacancy(int(vid))
+            print("✅ O'chirildi")
         except ValueError as e:
             print(f'❌ {e}')
 
@@ -451,7 +385,8 @@ class CLI:
 
     def admin_delete_user(self):
         uid = input("O'chirish uchun user ID: ").strip()
-        if not uid.isdigit(): return
+        if not uid.isdigit():
+            return
         if input(f"Rostdan ham #{uid} ni o'chirish? (h/y): ").strip().lower() != 'h':
             return
         try:
@@ -463,25 +398,15 @@ class CLI:
     def admin_change_role(self):
         uid = input('User ID: ').strip()
         role = input('Yangi rol (worker/employer): ').strip()
-        if not uid.isdigit(): return
+        if not uid.isdigit():
+            return
         try:
             self.user.change_user_role(int(uid), role)
             print("✅ Rol o'zgartirildi")
         except ValueError as e:
             print(f'❌ {e}')
 
-    def admin_pays(self):
-        pays = self.user.list_payments()
-        if not pays:
-            print("To'lovlar yo'q."); return
-        print(f"\n{len(pays)} ta to'lov:")
-        for p in pays:
-            amt = f"{p['amount']:,}".replace(',', ' ')
-            print(f"  [{p['id']}] user#{p['user_id']} | {p['title']} | "
-                  f"{amt} so'm | {p['status']}")
 
-
-# ============================== ENTRY ==============================
 if __name__ == '__main__':
     load_env()
     storage = SQLStorage('ishbor.db')

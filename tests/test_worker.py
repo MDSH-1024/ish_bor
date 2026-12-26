@@ -11,34 +11,29 @@ if os.path.exists('test_worker.db'):
     os.remove('test_worker.db')
 s = SQLStorage('test_worker.db')
 
-# ---- setup ----
+# setup
 w = Worker.register(s, 'Ali', 'ali@t.uz', 'pw123456')
 
 v1 = s.insert('vacancies', {
     'title': 'Frontend dasturchi', 'company': 'Acme',
-    'employer_id': 100, 'category': 'IT va Telekom', 'region': 'Toshkent shahri',
-    'salary': '5M', 'job_type': "To'liq",
+    'employer_id': 100, 'category': 'IT va Telekom',
+    'region': 'Toshkent shahri', 'salary': '5M',
+    'job_type': "To'liq stavka",
     'description': 'React va Vue bilish kerak',
-      'created_at': int(time.time()),
+    'created_at': int(time.time()),
 })
 v2 = s.insert('vacancies', {
     'title': 'Sotuv menejeri', 'company': 'Beta',
-    'employer_id': 101, 'category': 'Savdo', 'region': 'Samarqand',
-    'salary': '3M', 'job_type': "To'liq",
+    'employer_id': 101, 'category': 'Savdo',
+    'region': 'Samarqand', 'salary': '3M',
+    'job_type': "To'liq stavka",
     'description': 'Mijozlar bilan ishlash',
-     'created_at': int(time.time()),
-})
-v3_pending = s.insert('vacancies', {
-    'title': 'Grafik dizayner', 'company': 'Gamma',
-    'employer_id': 102, 'category': 'Marketing', 'region': 'Toshkent',
-    'salary': '4M', 'job_type': "To'liq",
-    'description': 'Figma',
-     'created_at': int(time.time()),
+    'created_at': int(time.time()),
 })
 
-# ---- 1-6: search ----
+# 1-5: search
 assert len(w.search_jobs()) == 2
-print('✅ search all approved')
+print('✅ search all')
 
 jobs = w.search_jobs(keyword='react')
 assert len(jobs) == 1 and jobs[0]['id'] == v1['id']
@@ -52,43 +47,47 @@ jobs = w.search_jobs(category='IT va Telekom')
 assert len(jobs) == 1 and jobs[0]['id'] == v1['id']
 print('✅ search category')
 
-jobs = w.search_jobs(keyword='frontend', region='Toshkent shahri', category='IT va Telekom')
+jobs = w.search_jobs(keyword='frontend', region='Toshkent shahri',
+                     category='IT va Telekom')
 assert len(jobs) == 1
 print('✅ search combined')
 
-jobs = w.search_jobs(keyword='grafik')
-assert len(jobs) == 0
-print('✅ pending not shown')
+# 6-7: search validation
+try:
+    w.search_jobs(region='Toshkent')
+    raise AssertionError('invalid region')
+except ValueError:
+    print('✅ search invalid region → ValueError')
 
-# ---- 7-11: applications ----
+try:
+    w.search_jobs(category='IT')
+    raise AssertionError('invalid category')
+except ValueError:
+    print('✅ search invalid category → ValueError')
+
+# 8-11: apply
 a = w.apply_to_job(v1['id'], 'Tajribam bor')
 assert a['id'] and a['worker_id'] == w.id and a['vacancy_id'] == v1['id']
 print('✅ apply')
 
 try:
     w.apply_to_job(999)
-    raise AssertionError('missing vacancy should raise')
+    raise AssertionError('missing vacancy')
 except ValueError:
     print('✅ apply missing vacancy')
 
 try:
-    w.apply_to_job(v3_pending['id'])
-    raise AssertionError('pending should raise')
-except ValueError:
-    print('✅ apply pending vacancy')
-
-try:
     w.apply_to_job(v1['id'])
-    raise AssertionError('duplicate should raise')
+    raise AssertionError('duplicate')
 except ValueError:
     print('✅ apply duplicate')
 
 apps = w.my_applications()
 assert len(apps) == 1
 assert apps[0]['vacancy']['title'] == 'Frontend dasturchi'
-print('✅ my_applications with vacancy joined')
+print('✅ my_applications joined')
 
-# ---- 12-16: saved_jobs ----
+# 12-16: saved
 assert w.save_job(v1['id']) is True
 print('✅ save_job')
 
@@ -97,9 +96,9 @@ print('✅ save_job duplicate → False')
 
 try:
     w.save_job(999)
-    raise AssertionError('missing vacancy should raise')
+    raise AssertionError('missing vacancy')
 except ValueError:
-    print('✅ save_job missing vacancy')
+    print('✅ save_job missing')
 
 jobs = w.saved_jobs()
 assert len(jobs) == 1 and jobs[0]['id'] == v1['id']
@@ -110,7 +109,7 @@ assert w.unsave_job(v1['id']) is False
 assert w.saved_jobs() == []
 print('✅ unsave_job')
 
-# ---- 17-22: resume ----
+# 17-22: resume
 r = w.post_resume('Ali Valiyev', '90 123 45 67', 'Frontend dasturchi',
                   '5 yil tajriba', 'TATU', 'React, Vue')
 assert r['worker_id'] == w.id
@@ -118,41 +117,30 @@ print('✅ post_resume new')
 
 r2 = w.post_resume('Ali Valiyev', '90 123 45 67', 'Senior dasturchi',
                    '6 yil', 'TATU', 'React, Vue, TS')
-assert r2['id'] == r['id']
-assert r2['position'] == 'Senior dasturchi'
-print('✅ post_resume upsert (same id)')
+assert r2['id'] == r['id'] and r2['position'] == 'Senior dasturchi'
+print('✅ post_resume upsert')
 
 try:
     w.post_resume('', '90', 'Dev')
-    raise AssertionError('empty name should raise')
+    raise AssertionError('empty name')
 except ValueError:
     print('✅ post_resume empty name')
 
 try:
+    w.post_resume('X', '', 'Dev')
+    raise AssertionError('empty phone')
+except ValueError:
+    print('✅ post_resume empty phone')
+
+try:
     w.post_resume('X', '90', '')
-    raise AssertionError('empty position should raise')
+    raise AssertionError('empty position')
 except ValueError:
     print('✅ post_resume empty position')
 
 r3 = w.my_resume()
 assert r3['id'] == r['id']
 print('✅ my_resume')
-
-
-
-
-# ---- 22-23: search_jobs validation ----
-try:
-    w.search_jobs(region='Toshkent')      # noto'g'ri — "Toshkent shahri" kerak
-    raise AssertionError('invalid region should raise')
-except ValueError:
-    print('✅ search_jobs invalid region → ValueError')
-
-try:
-    w.search_jobs(category='IT')          # noto'g'ri — "IT va Telekom" kerak
-    raise AssertionError('invalid category should raise')
-except ValueError:
-    print('✅ search_jobs invalid category → ValueError')
 
 s.close()
 os.remove('test_worker.db')

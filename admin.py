@@ -69,8 +69,6 @@ class Admin:
         return self.storage.all('users')
 
     def list_vacancies(self):
-        if status:
-            return self.storage.find('vacancies', status=status)
         return self.storage.all('vacancies')
 
     
@@ -120,10 +118,6 @@ class Admin:
         for s in self.storage.find('saved_jobs', worker_id=user_id):
             self.storage.delete('saved_jobs', s['id'])
 
-        # 5. User'ning to'lovlari
-        for p in self.storage.find('payments', user_id=user_id):
-            self.storage.delete('payments', p['id'])
-
         # 6. User'ning o'zi
         self.storage.delete('users', user_id)
         return True
@@ -143,7 +137,6 @@ class Admin:
         users = self.storage.all('users')
         vac = self.storage.all('vacancies')
         apps = self.storage.all('applications')
-        pays = self.storage.all('payments')
         return {
             'total_users': len(users),
             'workers': sum(1 for u in users if u['role'] == 'worker'),
