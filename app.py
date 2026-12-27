@@ -15,11 +15,12 @@ from constants import (
     REGIONS, CATEGORIES, JOB_TYPES,
     SERVICES, ADMIN_TG, ADMIN_PHONE,
 )
-from seed import load_env, seed
+from seed import load_env
 from worker import Worker
 from work_giver import WorkGiver
 from admin import Admin
 
+STATS_MIN_THRESHOLD = 100  # shu songa yetguncha statistika ko'rinmaydi
 
 load_env()
 
@@ -38,7 +39,7 @@ LOGIN_ATTEMPTS = {}
 
 
 storage = SQLStorage('ishbor.db')
-seed(storage)
+
 
 if not storage.all('admins'):
     print("⚠️  Admin yo'q. `python create_admin.py` ishlating")
@@ -128,13 +129,17 @@ def get_admin(request: Request):
 def home(request: Request):
     vac = storage.all('vacancies')
     vac.sort(key=lambda v: v.get('created_at') or 0, reverse=True)
+    users_count = len(storage.all('users'))
+    vacancies_count = len(vac)
+    show_stats = (vacancies_count >= STATS_MIN_THRESHOLD and
+                  users_count >= STATS_MIN_THRESHOLD)
     return templates.TemplateResponse(request, 'home.html', {
         'user': current_user(request),
-        'vacancies_count': len(vac),
-        'users_count': len(storage.all('users')),
+        'vacancies_count': vacancies_count,
+        'users_count': users_count,
+        'show_stats': show_stats,
         'latest_vacancies': vac[:6],
     })
-
 
 # ============ AUTH ============
 @app.get('/register', response_class=HTMLResponse)
@@ -155,7 +160,11 @@ def register_post(
     password: str = Form(...),
     role: str = Form(...),
     company: str = Form(''),
+    website: str = Form('')
 ):
+
+    if website.strip():
+        return RedirectResponse('/', status_code=303)
     try:
         if role == 'worker':
             u = Worker.register(storage, name, email, password)

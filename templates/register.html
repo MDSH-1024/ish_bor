@@ -26,6 +26,12 @@
           <input name="company" maxlength="120">
         </label>
       </div>
+      <!-- Honeypot: odam ko'rmaydi, botlar to'ldiradi -->
+      <div style="position:absolute;left:-9999px" aria-hidden="true">
+        <label>Website
+          <input type="text" name="website" tabindex="-1" autocomplete="off">
+        </label>
+      </div>
       <button type="submit" class="btn-primary">Ro‘yxatdan o‘tish</button>
     </form>
     <p class="auth-alt">Hisobingiz bormi? <a href="/login">Kirish</a></p>

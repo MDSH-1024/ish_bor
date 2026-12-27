@@ -3,17 +3,24 @@
 {% block content %}
 <div class="auth-page">
   <div class="auth-card">
-    <h1>Kirish</h1>
+    <div class="auth-head">
+      <div class="auth-icon">🔐</div>
+      <h1>Hisobingizga kiring</h1>
+      <p>Ish qidirish yoki e’lonlarni boshqarishni davom ettiring</p>
+    </div>
+
     {% if error %}<div class="alert error">{{ error }}</div>{% endif %}
-    <form method="post" action="/login">
-      <label>Email
-        <input name="email" type="email" required>
+
+    <form method="post" action="/login" class="auth-form">
+      <label>Email manzil
+        <input name="email" type="email" required placeholder="example@mail.uz">
       </label>
       <label>Parol
-        <input name="password" type="password" required>
+        <input name="password" type="password" required placeholder="••••••••">
       </label>
-      <button type="submit" class="btn-primary">Kirish</button>
+      <button type="submit" class="btn-primary">Tizimga kirish</button>
     </form>
+
     <p class="auth-alt">Hisobingiz yo‘qmi? <a href="/register">Ro‘yxatdan o‘tish</a></p>
   </div>
 </div>

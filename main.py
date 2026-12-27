@@ -410,7 +410,7 @@ class CLI:
 if __name__ == '__main__':
     load_env()
     storage = SQLStorage('ishbor.db')
-    seed(storage)
+    #seed(storage)
     seed_admin(storage)
     print('💡 Demo hisoblar:')
     print('   Ish beruvchi   : aziz@mail.uz / aziz1234  (TechnoSoft MChJ)')

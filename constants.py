@@ -66,6 +66,12 @@ SERVICES = [
     {'id': 'mobile', 'name': 'Mobil ilova yaratish',
      'price': None, 'unit': "Kelishiladi",
      'desc': "iOS va Android uchun mobil ilovalar"},
+         {'id': 'audio_greeting', 'name': 'Audio tabrik (tug‘ilgan kun)',
+     'price': 50000, 'unit': "so'm",
+     'desc': "Tug‘ilgan kun uchun ovozli tabrik"},
+    {'id': 'video_greeting', 'name': 'Video tabrik (tug‘ilgan kun)',
+     'price': 100000, 'unit': "so'm",
+     'desc': "Tug‘ilgan kun uchun video tabrik"},
 ]
 
 ADMIN_TG = 'https://t.me/umidjonadilov1'

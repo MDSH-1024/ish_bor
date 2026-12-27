@@ -9,11 +9,13 @@
   </div>
 </section>
 
+{% if show_stats %}
 <section class="container stats">
   <div class="stat"><b>{{ vacancies_count }}</b><span>Faol vakansiyalar</span></div>
   <div class="stat"><b>{{ users_count }}</b><span>Foydalanuvchilar</span></div>
   <div class="stat"><b>100%</b><span>Bepul</span></div>
 </section>
+{% endif %}
 
 <section class="container">
   <h2>Xizmatlarimiz</h2>
