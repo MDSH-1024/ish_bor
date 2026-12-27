@@ -15,7 +15,7 @@ from constants import (
     REGIONS, CATEGORIES, JOB_TYPES,
     SERVICES, ADMIN_TG, ADMIN_PHONE,
 )
-from seed import load_env
+from seed import load_env, seed_admin
 from worker import Worker
 from work_giver import WorkGiver
 from admin import Admin
@@ -38,8 +38,9 @@ IDLE_TIMEOUT = 3600          # harakatsizlik timeouti (1 soat)
 LOGIN_ATTEMPTS = {}
 
 
-storage = SQLStorage('ishbor.db')
-
+storage = SQLStorage()
+#seed(storage)
+seed_admin(storage)
 
 if not storage.all('admins'):
     print("⚠️  Admin yo'q. `python create_admin.py` ishlating")

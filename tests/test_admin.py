@@ -8,9 +8,10 @@ from worker import Worker
 from work_giver import WorkGiver
 
 
-if os.path.exists('test_admin.db'):
-    os.remove('test_admin.db')
-s = SQLStorage('test_admin.db')
+from seed import load_env
+load_env()
+s = SQLStorage('ishbor_test')
+s.reset()
 
 # setup
 admin = Admin.create(s, 'Admin', 'admin@test.uz', 'admin123')
@@ -148,5 +149,4 @@ assert set(stats.keys()) == {'total_users', 'workers', 'employers',
 print(f'✅ statistics: {stats}')
 
 s.close()
-os.remove('test_admin.db')
 print('\n🎉 Admin class works')

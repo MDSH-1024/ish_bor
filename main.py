@@ -409,7 +409,7 @@ class CLI:
 
 if __name__ == '__main__':
     load_env()
-    storage = SQLStorage('ishbor.db')
+    storage = SQLStorage()
     #seed(storage)
     seed_admin(storage)
     print('💡 Demo hisoblar:')

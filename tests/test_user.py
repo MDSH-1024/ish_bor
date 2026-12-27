@@ -14,9 +14,10 @@ class _Employer(User):
     ROLE = 'employer'
 
 
-if os.path.exists('test_user.db'):
-    os.remove('test_user.db')
-s = SQLStorage(path='test_user.db')
+from seed import load_env
+load_env()
+s = SQLStorage('ishbor_test')
+s.reset()
 
 # 1. hash / verify
 h = User.hash_password('secret')
@@ -118,5 +119,5 @@ assert '$' in record['password_hash']
 print('✅ password stored as hash, not plaintext')
 
 s.close()
-os.remove('test_user.db')
+
 print('\n🎉 User class works')

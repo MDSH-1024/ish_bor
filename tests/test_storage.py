@@ -1,15 +1,15 @@
 import os
-import sqlite3
+import psycopg
 import sys
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 from storage import SQLStorage
 
 
-if os.path.exists('test_storage.db'):
-    os.remove('test_storage.db')
-
-s = SQLStorage(path='test_storage.db')
+from seed import load_env
+load_env()
+s = SQLStorage('ishbor_test')
+s.reset()
 
 # 1. insert user
 u = s.insert('users', {
@@ -27,7 +27,7 @@ try:
         'password_hash': 'y', 'role': 'worker', 'created_at': 200,
     })
     raise AssertionError('duplicate email should raise')
-except sqlite3.IntegrityError:
+except psycopg.IntegrityError:
     print('✅ duplicate email → IntegrityError')
 
 # 3-5. NOT NULL
@@ -36,21 +36,21 @@ try:
                        'password_hash': 'y', 'role': 'worker',
                        'created_at': 200})
     raise AssertionError('NULL name')
-except sqlite3.IntegrityError:
+except psycopg.IntegrityError:
     print('✅ NULL name → IntegrityError')
 
 try:
     s.insert('users', {'name': 'X', 'password_hash': 'y',
                        'role': 'worker', 'created_at': 200})
     raise AssertionError('missing email')
-except sqlite3.IntegrityError:
+except psycopg.IntegrityError:
     print('✅ missing email → IntegrityError')
 
 try:
     s.insert('users', {'name': 'X', 'email': 'b@b.uz',
                        'role': 'worker', 'created_at': 200})
     raise AssertionError('missing password_hash')
-except sqlite3.IntegrityError:
+except psycopg.IntegrityError:
     print('✅ missing password_hash → IntegrityError')
 
 # 6-9. find_one, update
@@ -62,19 +62,20 @@ upd = s.update('users', 1, name='Test2')
 assert upd['name'] == 'Test2'
 print('✅ update')
 
-s.insert('users', {'name': 'Second', 'email': 'second@t.uz',
-                   'password_hash': 'z', 'role': 'employer',
-                   'company': 'Acme', 'created_at': 300})
+u2 = s.insert('users', {'name': 'Second', 'email': 'second@t.uz',
+                        'password_hash': 'z', 'role': 'employer',
+                        'company': 'Acme', 'created_at': 300})
 try:
-    s.update('users', 2, email='t@t.uz')
+    s.update('users', u2['id'], email='t@t.uz')
     raise AssertionError('update duplicate email')
-except sqlite3.IntegrityError:
+except psycopg.IntegrityError:
     print('✅ update duplicate email → IntegrityError')
+
 
 try:
     s.update('users', 1, name=None)
     raise AssertionError('update NULL name')
-except sqlite3.IntegrityError:
+except psycopg.IntegrityError:
     print('✅ update NULL name → IntegrityError')
 
 # 10. resumes worker_id UNIQUE
@@ -84,7 +85,7 @@ try:
     s.insert('resumes', {'worker_id': 1, 'full_name': 'Second',
                          'position': 'Manager', 'created_at': 200})
     raise AssertionError('duplicate worker_id')
-except sqlite3.IntegrityError:
+except psycopg.IntegrityError:
     print('✅ resume worker_id UNIQUE')
 
 # 11. KeyError
@@ -130,5 +131,5 @@ assert len(s.find('vacancies', region='Toshkent shahri',
 print('✅ multiple filters on vacancies')
 
 s.close()
-os.remove('test_storage.db')
+
 print('\n🎉 storage.py works')

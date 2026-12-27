@@ -8,7 +8,7 @@ from admin import Admin
 
 
 if __name__ == '__main__':
-    storage = SQLStorage('ishbor.db')
+    storage = SQLStorage()
 
     if storage.all('admins'):
         print("⚠️  Admin allaqachon mavjud:")

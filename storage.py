@@ -1,91 +1,101 @@
 # storage.py
 """
-ISH BOR — ma'lumotlar qatlami.
-Faqat SQLite bilan ishlaydi.
-Kelajakda PostgreSQL ga o'tish uchun faqat shu faylni o'zgartirish kifoya.
+ISH BOR — ma'lumotlar qatlami (PostgreSQL).
+Faqat shu fayl DB bilan ishlaydi.
+Ulanish: DATABASE_URL yoki PG* env (PGHOST, PGPORT, PGUSER, PGPASSWORD, PGDATABASE).
 """
-import sqlite3
+import os
 import threading
 
+import psycopg
+from psycopg.rows import dict_row
 
-# Har bir jadval: [(ustun_nomi, SQL_ta'rifi), ...]
-# NOT NULL — majburiy maydon (bo'sh/None bo'lmaydi)
-# UNIQUE   — takrorlanmas
+
 SCHEMA = {
     'users': [
-        ('id',             'INTEGER PRIMARY KEY AUTOINCREMENT'),
-        ('name',           'TEXT NOT NULL'),
-        ('email',          'TEXT NOT NULL UNIQUE'),
-        ('password_hash',  'TEXT NOT NULL'),
-        ('role',           'TEXT NOT NULL'),
-        ('company',        'TEXT'),
-        ('created_at',     'INTEGER NOT NULL'),
+        ('id',            'SERIAL PRIMARY KEY'),
+        ('name',          'TEXT NOT NULL'),
+        ('email',         'TEXT NOT NULL UNIQUE'),
+        ('password_hash', 'TEXT NOT NULL'),
+        ('role',          'TEXT NOT NULL'),
+        ('company',       'TEXT'),
+        ('created_at',    'INTEGER NOT NULL'),
     ],
     'admins': [
-        ('id',             'INTEGER PRIMARY KEY AUTOINCREMENT'),
-        ('name',           'TEXT NOT NULL'),
-        ('email',          'TEXT NOT NULL UNIQUE'),
-        ('password_hash',  'TEXT NOT NULL'),
-        ('created_at',     'INTEGER NOT NULL'),
+        ('id',            'SERIAL PRIMARY KEY'),
+        ('name',          'TEXT NOT NULL'),
+        ('email',         'TEXT NOT NULL UNIQUE'),
+        ('password_hash', 'TEXT NOT NULL'),
+        ('created_at',    'INTEGER NOT NULL'),
     ],
     'vacancies': [
-        ('id',             'INTEGER PRIMARY KEY AUTOINCREMENT'),
-        ('title',          'TEXT NOT NULL'),
-        ('company',        'TEXT NOT NULL'),
-        ('employer_id',    'INTEGER NOT NULL'),
-        ('category',       'TEXT NOT NULL'),
-        ('region',         'TEXT NOT NULL'),
-        ('salary',         'TEXT NOT NULL'),
-        ('job_type',       'TEXT NOT NULL'),
-        ('description',    'TEXT NOT NULL'),
-        ('created_at',     'INTEGER NOT NULL'),
+        ('id',            'SERIAL PRIMARY KEY'),
+        ('title',         'TEXT NOT NULL'),
+        ('company',       'TEXT NOT NULL'),
+        ('employer_id',   'INTEGER NOT NULL'),
+        ('category',      'TEXT NOT NULL'),
+        ('region',        'TEXT NOT NULL'),
+        ('salary',        'TEXT NOT NULL'),
+        ('job_type',      'TEXT NOT NULL'),
+        ('description',   'TEXT NOT NULL'),
+        ('created_at',    'INTEGER NOT NULL'),
     ],
     'applications': [
-        ('id',             'INTEGER PRIMARY KEY AUTOINCREMENT'),
-        ('vacancy_id',     'INTEGER NOT NULL'),
-        ('worker_id',      'INTEGER NOT NULL'),
-        ('message',        'TEXT'),
-        ('created_at',     'INTEGER NOT NULL'),
+        ('id',            'SERIAL PRIMARY KEY'),
+        ('vacancy_id',    'INTEGER NOT NULL'),
+        ('worker_id',     'INTEGER NOT NULL'),
+        ('message',       'TEXT'),
+        ('created_at',    'INTEGER NOT NULL'),
     ],
     'resumes': [
-        ('id',             'INTEGER PRIMARY KEY AUTOINCREMENT'),
-        ('worker_id',      'INTEGER NOT NULL UNIQUE'),
-        ('full_name',      'TEXT NOT NULL'),
-        ('phone',          'TEXT'),                # kontakt — ixtiyoriy
-        ('position',       'TEXT NOT NULL'),
-        ('experience',     'TEXT'),
-        ('education',      'TEXT'),
-        ('skills',         'TEXT'),
-        ('created_at',     'INTEGER NOT NULL'),
+        ('id',            'SERIAL PRIMARY KEY'),
+        ('worker_id',     'INTEGER NOT NULL UNIQUE'),
+        ('full_name',     'TEXT NOT NULL'),
+        ('phone',         'TEXT'),
+        ('position',      'TEXT NOT NULL'),
+        ('experience',    'TEXT'),
+        ('education',     'TEXT'),
+        ('skills',        'TEXT'),
+        ('created_at',    'INTEGER NOT NULL'),
     ],
     'saved_jobs': [
-        ('id',             'INTEGER PRIMARY KEY AUTOINCREMENT'),
-        ('worker_id',      'INTEGER NOT NULL'),
-        ('vacancy_id',     'INTEGER NOT NULL'),
-        ('created_at',     'INTEGER NOT NULL'),
+        ('id',            'SERIAL PRIMARY KEY'),
+        ('worker_id',     'INTEGER NOT NULL'),
+        ('vacancy_id',    'INTEGER NOT NULL'),
+        ('created_at',    'INTEGER NOT NULL'),
     ],
 }
 
 
 class SQLStorage:
-    """SQLite3 fayliga saqlaydi. Yagona storage implementatsiyasi."""
+    """PostgreSQL storage. Yagona DB qatlami."""
 
-    def __init__(self, path='ishbor.db'):
-        self.path = path
-        self._conn = sqlite3.connect(path, check_same_thread=False)
-        self._conn.row_factory = sqlite3.Row
+    def __init__(self, dbname=None, dsn=None):
         self._lock = threading.RLock()
+        if dsn:
+            self._conn = psycopg.connect(dsn, row_factory=dict_row, autocommit=True)
+        elif dbname:
+            self._conn = psycopg.connect(dbname=dbname, row_factory=dict_row, autocommit=True)
+        elif os.environ.get('DATABASE_URL'):
+            self._conn = psycopg.connect(os.environ['DATABASE_URL'],
+                                         row_factory=dict_row, autocommit=True)
+        else:
+            self._conn = psycopg.connect(dbname=os.environ.get('PGDATABASE', 'ishbor'),
+                                        row_factory=dict_row,
+                                        autocommit=True,)
         self._init_schema()
 
     # ---------- internal ----------
     def _init_schema(self):
-        for coll, fields in SCHEMA.items():
-            cols_sql = ', '.join(f'{name} {definition}'
-                                 for name, definition in fields)
-            self._conn.execute(
-                f'CREATE TABLE IF NOT EXISTS {coll} ({cols_sql})'
-            )
-        self._conn.commit()
+        with self._lock:
+            with self._conn.cursor() as cur:
+                for coll, fields in SCHEMA.items():
+                    cols_sql = ', '.join(
+                        f'{name} {definition}' for name, definition in fields
+                    )
+                    cur.execute(
+                        f'CREATE TABLE IF NOT EXISTS {coll} ({cols_sql})'
+                    )
 
     def _check_collection(self, collection):
         if collection not in SCHEMA:
@@ -102,89 +112,92 @@ class SQLStorage:
                     f"'{collection}' da bunday maydon yo'q: {k}"
                 )
 
-    @staticmethod
-    def _row(row):
-        return dict(row) if row else None
-
     # ---------- public API ----------
     def insert(self, collection, record):
-        """
-        Yangi yozuv qo'shadi. id avtomatik.
-        Faqat record'da mavjud maydonlar INSERT qilinadi — qolganlari
-        SQLite DEFAULT'idan oladi yoki NOT NULL buzilsa IntegrityError.
-        """
         self._check_collection(collection)
         rec = dict(record)
-        rec.pop('id', None)  # AUTOINCREMENT
+        rec.pop('id', None)
         valid = [name for name, _ in SCHEMA[collection] if name != 'id']
         fields = [f for f in valid if f in rec]
         if not fields:
             raise ValueError(f"Bo'sh yozuv: {collection}")
         values = [rec[f] for f in fields]
-        placeholders = ','.join('?' * len(fields))
+        placeholders = ','.join(['%s'] * len(fields))
         with self._lock:
-            cur = self._conn.execute(
-                f'INSERT INTO {collection} ({",".join(fields)}) '
-                f'VALUES ({placeholders})',
-                values
-            )
-            new_id = cur.lastrowid
-            self._conn.commit()
+            with self._conn.cursor() as cur:
+                cur.execute(
+                    f'INSERT INTO {collection} ({",".join(fields)}) '
+                    f'VALUES ({placeholders}) RETURNING id',
+                    values,
+                )
+                new_id = cur.fetchone()['id']
         return self.find_one(collection, id=new_id)
 
     def all(self, collection):
-        """Kolleksiyadagi hamma yozuvlarni qaytaradi."""
         self._check_collection(collection)
-        rows = self._conn.execute(
-            f'SELECT * FROM {collection}'
-        ).fetchall()
-        return [self._row(r) for r in rows]
+        with self._lock:
+            with self._conn.cursor() as cur:
+                cur.execute(f'SELECT * FROM {collection}')
+                return [dict(r) for r in cur.fetchall()]
 
     def find(self, collection, **filters):
-        """Filtrga mos yozuvlar. Bo'sh filtr = hammasi."""
         self._check_collection(collection)
         self._check_filters(collection, filters)
         if not filters:
             return self.all(collection)
-        where = ' AND '.join(f'{k}=?' for k in filters)
-        rows = self._conn.execute(
-            f'SELECT * FROM {collection} WHERE {where}',
-            list(filters.values())
-        ).fetchall()
-        return [self._row(r) for r in rows]
+        conds, params = [], []
+        for k, v in filters.items():
+            if v is None:
+                conds.append(f'{k} IS NULL')
+            else:
+                conds.append(f'{k}=%s')
+                params.append(v)
+        where = ' AND '.join(conds)
+        with self._lock:
+            with self._conn.cursor() as cur:
+                cur.execute(
+                    f'SELECT * FROM {collection} WHERE {where}',
+                    params,
+                )
+                return [dict(r) for r in cur.fetchall()]
 
     def find_one(self, collection, **filters):
-        """Birinchi mos yozuv yoki None."""
         res = self.find(collection, **filters)
         return res[0] if res else None
 
     def update(self, collection, id, **fields):
-        """Yozuvni yangilaydi. id ni o'zgartirib bo'lmaydi."""
         self._check_collection(collection)
         self._check_filters(collection, fields)
         fields = {k: v for k, v in fields.items() if k != 'id'}
         if not fields:
             return None
-        sets = ', '.join(f'{k}=?' for k in fields)
-        
+        sets = ', '.join(f'{k}=%s' for k in fields)
         with self._lock:
-            self._conn.execute(
-                f'UPDATE {collection} SET {sets} WHERE id=?',
-                list(fields.values()) + [id]
-            )
-            self._conn.commit()
+            with self._conn.cursor() as cur:
+                cur.execute(
+                    f'UPDATE {collection} SET {sets} WHERE id=%s',
+                    list(fields.values()) + [id],
+                )
         return self.find_one(collection, id=id)
 
     def delete(self, collection, id):
-        """Yozuvni o'chiradi. True = o'chdi, False = topilmadi."""
         self._check_collection(collection)
         with self._lock:
-            cur = self._conn.execute(
-                f'DELETE FROM {collection} WHERE id=?', (id,)
-            )
-            self._conn.commit()
-        return cur.rowcount > 0
+            with self._conn.cursor() as cur:
+                cur.execute(
+                    f'DELETE FROM {collection} WHERE id=%s', (id,)
+                )
+                count = cur.rowcount
+        return count > 0
+
+    def reset(self):
+        """Barcha jadvallarni tozalash (testlar uchun)."""
+        with self._lock:
+            with self._conn.cursor() as cur:
+                tables = ', '.join(SCHEMA.keys())
+                cur.execute(
+                    f'TRUNCATE TABLE {tables} RESTART IDENTITY CASCADE'
+                )
 
     def close(self):
-        """Ulanishni yopadi."""
         self._conn.close()

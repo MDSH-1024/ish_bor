@@ -7,9 +7,10 @@ from work_giver import WorkGiver
 from worker import Worker
 
 
-if os.path.exists('test_work_giver.db'):
-    os.remove('test_work_giver.db')
-s = SQLStorage('test_work_giver.db')
+from seed import load_env
+load_env()
+s = SQLStorage('ishbor_test')
+s.reset()
 
 wg  = WorkGiver.register(s, 'Aziz', 'aziz@t.uz', 'pw123456', 'Acme MChJ')
 wg2 = WorkGiver.register(s, 'Bek',  'bek@t.uz',  'pw123456', 'Beta')
@@ -109,5 +110,5 @@ assert Worker.authenticate(s, 'aziz@t.uz', 'pw123456') is None
 print('✅ role mismatch authenticate → None')
 
 s.close()
-os.remove('test_work_giver.db')
+
 print('\n🎉 WorkGiver class works')

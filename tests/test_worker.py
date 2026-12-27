@@ -7,9 +7,10 @@ from storage import SQLStorage
 from worker import Worker
 
 
-if os.path.exists('test_worker.db'):
-    os.remove('test_worker.db')
-s = SQLStorage('test_worker.db')
+from seed import load_env
+load_env()
+s = SQLStorage('ishbor_test')
+s.reset()
 
 # setup
 w = Worker.register(s, 'Ali', 'ali@t.uz', 'pw123456')
@@ -143,5 +144,5 @@ assert r3['id'] == r['id']
 print('✅ my_resume')
 
 s.close()
-os.remove('test_worker.db')
+
 print('\n🎉 Worker class works')
