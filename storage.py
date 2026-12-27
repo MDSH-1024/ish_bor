@@ -123,7 +123,7 @@ class SQLStorage:
     def _init_schema(self):
         with self._lock:
             with self._get_conn() as conn:
-                with conn.cursor() as cur: as cur:
+                with conn.cursor() as cur:
                     for coll, fields in SCHEMA.items():
                         cols_sql = ', '.join(
                             f'{name} {definition}' for name, definition in fields
@@ -160,7 +160,7 @@ class SQLStorage:
         placeholders = ','.join(['%s'] * len(fields))
         with self._lock:
             with self._get_conn() as conn:
-    #     with conn.cursor() as cur: as cur:
+    #     with conn.cursor() as cur:
                 cur.execute(
                     f'INSERT INTO {collection} ({",".join(fields)}) '
                     f'VALUES ({placeholders}) RETURNING id',
@@ -173,7 +173,7 @@ class SQLStorage:
         self._check_collection(collection)
         with self._lock:
             with self._get_conn() as conn:
-                with conn.cursor() as cur: as cur:
+                with conn.cursor() as cur:
                     cur.execute(f'SELECT * FROM {collection}')
                     return [dict(r) for r in cur.fetchall()]
 
@@ -192,7 +192,7 @@ class SQLStorage:
         where = ' AND '.join(conds)
         with self._lock:
             with self._get_conn() as conn:
-                with conn.cursor() as cur: as cur:
+                with conn.cursor() as cur:
                     cur.execute(
                         f'SELECT * FROM {collection} WHERE {where}',
                         params,
@@ -212,7 +212,7 @@ class SQLStorage:
         sets = ', '.join(f'{k}=%s' for k in fields)
         with self._lock:
             with self._get_conn() as conn:
-                with conn.cursor() as cur: as cur:
+                with conn.cursor() as cur:
                     cur.execute(
                         f'UPDATE {collection} SET {sets} WHERE id=%s',
                         list(fields.values()) + [id],
@@ -223,7 +223,7 @@ class SQLStorage:
         self._check_collection(collection)
         with self._lock:
             with self._get_conn() as conn:
-                with conn.cursor() as cur: as cur:
+                with conn.cursor() as cur:
                     cur.execute(
                         f'DELETE FROM {collection} WHERE id=%s', (id,)
                     )
@@ -234,7 +234,7 @@ class SQLStorage:
         """Barcha jadvallarni tozalash (testlar uchun)."""
         with self._lock:
             with self._get_conn() as conn:
-                with conn.cursor() as cur: as cur:
+                with conn.cursor() as cur:
                     tables = ', '.join(SCHEMA.keys())
                     cur.execute(
                         f'TRUNCATE TABLE {tables} RESTART IDENTITY CASCADE'
