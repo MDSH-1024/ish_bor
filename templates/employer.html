@@ -1,0 +1,100 @@
+{% extends "base.html" %}
+{% block title %}Ish beruvchi kabineti — ISH BOR{% endblock %}
+{% block content %}
+<section class="page-head">
+  <div class="container">
+    <h1>{{ user.company or user.name }}</h1>
+    <p class="muted">Ish beruvchi kabineti · {{ user.email }}</p>
+  </div>
+</section>
+
+<section class="container section-block">
+  {% if error %}<div class="alert error">{{ error }}</div>{% endif %}
+  {% if ok %}<div class="alert" style="background:#dcfce7;color:#166534;border:1px solid #bbf7d0">✅ Amal bajarildi</div>{% endif %}
+
+  <div class="cabinet-grid">
+
+    <div class="cabinet-card">
+      <h2>➕ Yangi e’lon joylash</h2>
+      <form method="post" action="/employer/post" class="auth-form">
+        <label>Lavozim nomi
+          <input name="title" required placeholder="Masalan: Frontend dasturchi">
+        </label>
+        <div class="form-row">
+          <label>Kategoriya
+            <select name="category" required>
+              {% for c in CATEGORIES %}<option value="{{ c }}">{{ c }}</option>{% endfor %}
+            </select>
+          </label>
+          <label>Hudud
+            <select name="region" required>
+              {% for r in REGIONS %}<option value="{{ r }}">{{ r }}</option>{% endfor %}
+            </select>
+          </label>
+        </div>
+        <div class="form-row">
+          <label>Maosh
+            <input name="salary" required placeholder="5 000 000 so‘m">
+          </label>
+          <label>Ish turi
+            <select name="job_type" required>
+              {% for t in JOB_TYPES %}<option value="{{ t }}">{{ t }}</option>{% endfor %}
+            </select>
+          </label>
+        </div>
+        <label>Tavsif
+          <textarea name="description" rows="4" required placeholder="Vazifalar, talablar, shartlar..."></textarea>
+        </label>
+        <button type="submit" class="btn-primary">E’lonni joylash</button>
+      </form>
+    </div>
+
+    <div class="cabinet-card">
+      <h2>📋 Mening e’lonlarim ({{ jobs|length }})</h2>
+      {% if jobs %}
+        {% for j in jobs %}
+          <div class="list-row">
+            <div>
+              <h4>{{ j.title }}</h4>
+              <div class="meta">📍 {{ j.region }} · 💰 {{ j.salary }} · {{ j.job_type }}</div>
+            </div>
+            <div class="row-actions">
+              <a href="/jobs/{{ j.id }}" class="btn btn-sm">Ko‘rish</a>
+              <form method="post" action="/employer/delete/{{ j.id }}" onsubmit="return confirm('Bu e’lonni o‘chirmoqchimisiz?')">
+                <button type="submit" class="btn-danger">O‘chirish</button>
+              </form>
+            </div>
+          </div>
+        {% endfor %}
+      {% else %}
+        <p class="muted">Hozircha e’lonlar yo‘q.</p>
+      {% endif %}
+    </div>
+
+    <div class="cabinet-card">
+      <h2>📨 Kelgan arizalar ({{ apps|length }})</h2>
+      {% if apps %}
+        {% for a in apps %}
+          <div class="list-row">
+            <div>
+              <h4>{{ a.worker.name if a.worker else 'Foydalanuvchi o‘chirilgan' }}</h4>
+              <div class="meta">✉️ {{ a.worker.email if a.worker else '—' }}</div>
+              {% if a.resume %}
+                <div class="meta">📞 {{ a.resume.phone }} · 💼 {{ a.resume.position }}</div>
+                {% if a.resume.experience %}<div class="meta">Tajriba: {{ a.resume.experience }}</div>{% endif %}
+              {% else %}
+                <div class="meta">Rezyume joylanmagan</div>
+              {% endif %}
+              {% if a.message %}<div class="meta">💬 {{ a.message }}</div>{% endif %}
+              <div class="meta">Vakansiya: {{ a.vacancy.title if a.vacancy else '#' ~ a.vacancy_id }}</div>
+            </div>
+          </div>
+        {% endfor %}
+      {% else %}
+        <p class="muted">Hozircha arizalar yo‘q.</p>
+      {% endif %}
+    </div>
+
+  </div>
+</section>
+{% endblock %}

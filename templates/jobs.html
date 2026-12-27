@@ -1,0 +1,52 @@
+{% extends "base.html" %}
+{% block title %}Ish qidirish — ISH BOR{% endblock %}
+{% block content %}
+<section class="page-head">
+  <div class="container">
+    <h1>Ish qidirish</h1>
+    <p class="muted">{{ jobs|length }} ta vakansiya topildi</p>
+  </div>
+</section>
+
+<section class="container section-block">
+  <form method="get" action="/jobs" class="filters-bar">
+    <input name="q" value="{{ q }}" placeholder="Kasb, kompaniya yoki kalit so‘z...">
+    <select name="region">
+      <option value="">Barcha hududlar</option>
+      {% for r in REGIONS %}
+        <option value="{{ r }}" {% if r == region %}selected{% endif %}>{{ r }}</option>
+      {% endfor %}
+    </select>
+    <select name="category">
+      <option value="">Barcha kategoriyalar</option>
+      {% for c in CATEGORIES %}
+        <option value="{{ c }}" {% if c == category %}selected{% endif %}>{{ c }}</option>
+      {% endfor %}
+    </select>
+    <button type="submit" class="btn-primary" style="width:auto;padding:11px 22px">Qidirish</button>
+  </form>
+
+  {% if error %}<div class="alert error">{{ error }}</div>{% endif %}
+
+  {% if jobs %}
+  <div class="jobs-grid">
+    {% for j in jobs %}
+    <div class="job-card">
+      <div class="job-top">
+        <h3>{{ j.title }}</h3>
+        <span class="tag">{{ j.category }}</span>
+      </div>
+      <p class="job-meta">🏢 {{ j.company }} · 📍 {{ j.region }}</p>
+      <p class="job-desc">{{ j.description[:140] }}{% if j.description|length > 140 %}…{% endif %}</p>
+      <div class="job-bottom">
+        <span class="salary">{{ j.salary }}</span>
+        <a href="/jobs/{{ j.id }}" class="btn btn-sm">Batafsil</a>
+      </div>
+    </div>
+    {% endfor %}
+  </div>
+  {% else %}
+  <div class="empty-state"><p>Hech narsa topilmadi. Filtrlarni o‘zgartirib ko‘ring.</p></div>
+  {% endif %}
+</section>
+{% endblock %}

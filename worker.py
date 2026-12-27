@@ -15,28 +15,20 @@ class Worker(User):
     ROLE = 'worker'
 
     # ---------- search ----------
-    def search_jobs(self, keyword='', region='', category=''):
-        """
-        Faol (approved) vakansiyalar ichidan qidiradi.
-        keyword   — title / company / description ichida (case-insensitive)
-        region    — aniq moslik
-        category  — aniq moslik
-        """
-
+    @classmethod
+    def search(cls, storage, keyword='', region='', category=''):
+        """Public qidiruv — storage bilan ishlaydi (login talab qilmaydi)."""
         if region and region not in REGIONS:
             raise ValueError(
-                f"Hudud noto'g'ri: {region!r}"
+                f"Hudud noto'g'ri: {region!r}. "
                 f"Ruxsat etilgan: {REGIONS}"
             )
-        
         if category and category not in CATEGORIES:
             raise ValueError(
-                f"kategoriya noto'g'ri: {region!r}"
+                f"Kategoriya noto'g'ri: {category!r}. "
                 f"Ruxsat etilgan: {CATEGORIES}"
             )
-        
-
-        jobs = self.storage.find('vacancies')
+        jobs = storage.find('vacancies')
         kw = (keyword or '').lower().strip()
         out = []
         for j in jobs:
@@ -50,7 +42,12 @@ class Worker(User):
             if category and j['category'] != category:
                 continue
             out.append(j)
+        out.sort(key=lambda j: j.get('created_at') or 0, reverse=True)
         return out
+
+    def search_jobs(self, keyword='', region='', category=''):
+        return self.search(self.storage, keyword, region, category)
+
 
     # ---------- applications ----------
     def apply_to_job(self, vacancy_id, message=''):

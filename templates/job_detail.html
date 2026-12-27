@@ -1,0 +1,61 @@
+{% extends "base.html" %}
+{% block title %}{{ job.title }} — ISH BOR{% endblock %}
+{% block content %}
+<section class="page-head">
+  <div class="container">
+    <a href="/jobs" class="back-link">← Barcha vakansiyalar</a>
+    <h1>{{ job.title }}</h1>
+    <p class="muted">🏢 {{ job.company }} · 📍 {{ job.region }}</p>
+  </div>
+</section>
+
+<section class="container section-block">
+  {% if error %}<div class="alert error">{{ error }}</div>{% endif %}
+  {% if ok %}<div class="alert" style="background:#dcfce7;color:#166534;border:1px solid #bbf7d0">✅ Amal bajarildi</div>{% endif %}
+
+  <div class="detail-grid">
+    <div class="detail-main card-box">
+      <h2>Tavsif</h2>
+      <p style="white-space:pre-line">{{ job.description }}</p>
+      <div class="detail-tags">
+        <span class="tag">{{ job.category }}</span>
+        <span class="tag">{{ job.job_type }}</span>
+        <span class="tag">{{ job.region }}</span>
+      </div>
+    </div>
+
+    <aside class="detail-side card-box">
+      <div class="salary-big">{{ job.salary }}</div>
+
+      {% if user and user.role == 'worker' %}
+        {% if applied %}
+          <div class="alert" style="background:#dcfce7;color:#166534;border:1px solid #bbf7d0">
+            ✅ Siz bu vakansiyaga ariza yuborgansiz
+          </div>
+        {% else %}
+          <form method="post" action="/jobs/{{ job.id }}/apply" class="apply-form">
+            <label>Xabar (ixtiyoriy)
+              <textarea name="message" rows="3" placeholder="Nima uchun siz bu ishga mos ekaningizni yozing..."></textarea>
+            </label>
+            <button type="submit" class="btn-primary">Ariza yuborish</button>
+          </form>
+        {% endif %}
+
+        {% if saved %}
+          <form method="post" action="/jobs/{{ job.id }}/unsave">
+            <button type="submit" class="btn-outline-dark">♥ Saqlangan — olib tashlash</button>
+          </form>
+        {% else %}
+          <form method="post" action="/jobs/{{ job.id }}/save">
+            <button type="submit" class="btn-outline-dark">♡ Saqlash</button>
+          </form>
+        {% endif %}
+      {% elif user %}
+        <p class="muted">Ariza yuborish uchun ish qidiruvchi sifatida kiring.</p>
+      {% else %}
+        <p class="muted">Ariza yuborish uchun <a href="/login" style="color:var(--blue);font-weight:700">tizimga kiring</a>.</p>
+      {% endif %}
+    </aside>
+  </div>
+</section>
+{% endblock %}

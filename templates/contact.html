@@ -1,0 +1,27 @@
+{% extends "base.html" %}
+{% block title %}Admin bilan bog‘lanish — ISH BOR{% endblock %}
+{% block content %}
+<section class="page-head">
+  <div class="container">
+    <h1>Admin bilan bog‘lanish</h1>
+    <p class="muted">Savol, taklif yoki buyurtma — bemalol yozing</p>
+  </div>
+</section>
+
+<section class="container section-block">
+  <div class="contact-grid">
+    <div class="card-box contact-card">
+      <div class="contact-emoji">✈️</div>
+      <h3 style="color:var(--navy);margin-bottom:6px">Telegram</h3>
+      <p class="muted" style="margin-bottom:16px">@umidjonadilov1</p>
+      <a class="btn-primary" href="{{ ADMIN_TG }}" target="_blank" style="display:block">Telegramda yozish</a>
+    </div>
+    <div class="card-box contact-card">
+      <div class="contact-emoji">📞</div>
+      <h3 style="color:var(--navy);margin-bottom:6px">Telefon</h3>
+      <p class="muted" style="margin-bottom:16px">{{ ADMIN_PHONE }}</p>
+      <a class="btn-primary" href="tel:{{ ADMIN_PHONE }}" style="display:block">Qo‘ng‘iroq qilish</a>
+    </div>
+  </div>
+</section>
+{% endblock %}

@@ -1,0 +1,30 @@
+{% extends "base.html" %}
+{% block title %}Xizmatlarimiz — ISH BOR{% endblock %}
+{% block content %}
+<section class="page-head">
+  <div class="container">
+    <h1>Xizmatlarimiz</h1>
+    <p class="muted">Barcha xizmatlarni biz o‘zimiz tayyorlab, mijozga topshiramiz.</p>
+  </div>
+</section>
+
+<section class="container section-block">
+  <div class="services">
+    {% for s in SERVICES %}
+    <div class="service">
+      <h3>{{ s.name }}</h3>
+      <p class="price">{% if s.price %}{{ '{:,}'.format(s.price).replace(',', ' ') }} {{ s.unit }}{% else %}Kelishiladi{% endif %}</p>
+      <p class="muted">{{ s.desc }}</p>
+      <a href="{{ ADMIN_TG }}" target="_blank" class="btn btn-sm">Admin bilan bog‘lanish</a>
+    </div>
+    {% endfor %}
+  </div>
+
+  <div class="card-box" style="margin-top:26px;text-align:center">
+    <h2 style="margin-bottom:8px">Buyurtma yoki savol bormi?</h2>
+    <p class="muted" style="margin-bottom:16px">Telegram orqali yozing yoki qo‘ng‘iroq qiling — tez javob beramiz.</p>
+    <a class="btn btn-sm" href="{{ ADMIN_TG }}" target="_blank">✈️ @umidjonadilov1</a>
+    <a class="btn btn-sm" href="tel:{{ ADMIN_PHONE }}">📞 {{ ADMIN_PHONE }}</a>
+  </div>
+</section>
+{% endblock %}

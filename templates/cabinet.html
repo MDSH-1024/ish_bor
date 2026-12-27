@@ -1,0 +1,87 @@
+{% extends "base.html" %}
+{% block title %}Kabinet — ISH BOR{% endblock %}
+{% block content %}
+<section class="page-head">
+  <div class="container">
+    <h1>Salom, {{ user.name }}! 👋</h1>
+    <p class="muted">Ish qidiruvchi kabineti · {{ user.email }}</p>
+  </div>
+</section>
+
+<section class="container section-block">
+  {% if error %}<div class="alert error">{{ error }}</div>{% endif %}
+  {% if ok %}<div class="alert" style="background:#dcfce7;color:#166534;border:1px solid #bbf7d0">✅ Saqlandi</div>{% endif %}
+
+  <div class="cabinet-grid">
+
+    <div class="cabinet-card">
+      <h2>📨 Mening arizalarim ({{ apps|length }})</h2>
+      {% if apps %}
+        {% for a in apps %}
+          <div class="list-row">
+            <div>
+              {% if a.vacancy %}
+                <h4>{{ a.vacancy.title }}</h4>
+                <div class="meta">🏢 {{ a.vacancy.company }} · 📍 {{ a.vacancy.region }} · 💰 {{ a.vacancy.salary }}</div>
+                {% if a.message %}<div class="meta">💬 {{ a.message }}</div>{% endif %}
+              {% else %}
+                <h4>Vakansiya o‘chirilgan</h4>
+              {% endif %}
+            </div>
+            {% if a.vacancy %}
+              <a href="/jobs/{{ a.vacancy.id }}" class="btn btn-sm">Ko‘rish</a>
+            {% endif %}
+          </div>
+        {% endfor %}
+      {% else %}
+        <p class="muted">Hozircha arizalar yo‘q. <a href="/jobs" style="color:var(--blue);font-weight:600">Ish qidirish →</a></p>
+      {% endif %}
+    </div>
+
+    <div class="cabinet-card">
+      <h2>🔖 Saqlangan vakansiyalar ({{ saved|length }})</h2>
+      {% if saved %}
+        {% for j in saved %}
+          <div class="list-row">
+            <div>
+              <h4>{{ j.title }}</h4>
+              <div class="meta">🏢 {{ j.company }} · 📍 {{ j.region }} · 💰 {{ j.salary }}</div>
+            </div>
+            <a href="/jobs/{{ j.id }}" class="btn btn-sm">Ko‘rish</a>
+          </div>
+        {% endfor %}
+      {% else %}
+        <p class="muted">Saqlangan vakansiyalar yo‘q.</p>
+      {% endif %}
+    </div>
+
+    <div class="cabinet-card" id="resume">
+      <h2>📄 Rezyume</h2>
+      <form method="post" action="/cabinet/resume" class="auth-form">
+        <div class="form-row">
+          <label>To‘liq ism
+            <input name="full_name" required value="{{ resume.full_name if resume else user.name }}">
+          </label>
+          <label>Telefon
+            <input name="phone" required value="{{ resume.phone if resume else '' }}" placeholder="90 123 45 67">
+          </label>
+        </div>
+        <label>Istalgan lavozim
+          <input name="position" required value="{{ resume.position if resume else '' }}" placeholder="Masalan: Frontend dasturchi">
+        </label>
+        <label>Ish tajribasi
+          <textarea name="experience" rows="3" placeholder="Qayerda ishlagansiz...">{{ resume.experience if resume else '' }}</textarea>
+        </label>
+        <label>Ta’lim
+          <input name="education" value="{{ resume.education if resume else '' }}" placeholder="TATU, Kompyuter injiniringi, 2023">
+        </label>
+        <label>Ko‘nikmalar
+          <input name="skills" value="{{ resume.skills if resume else '' }}" placeholder="React, JavaScript, HTML, CSS">
+        </label>
+        <button type="submit" class="btn-primary">{% if resume %}Yangilash{% else %}Rezyumeni joylash{% endif %}</button>
+      </form>
+    </div>
+
+  </div>
+</section>
+{% endblock %}

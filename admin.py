@@ -12,6 +12,7 @@ class Admin:
     """Administrator. Foydalanuvchilardan alohida (admins jadvali)."""
 
     _COLLECTION = 'admins'
+    role = 'admin'
 
     # ---------- bootstrap ----------
     @classmethod

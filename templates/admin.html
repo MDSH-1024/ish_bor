@@ -1,0 +1,86 @@
+{% extends "base.html" %}
+{% block title %}Admin panel — ISH BOR{% endblock %}
+{% block content %}
+<section class="page-head">
+  <div class="container">
+    <h1>Administrator paneli</h1>
+    <p class="muted">{{ user.name }} · {{ user.email }}</p>
+  </div>
+</section>
+
+<section class="container section-block">
+  {% if error %}<div class="alert error">{{ error }}</div>{% endif %}
+  {% if ok %}<div class="alert" style="background:#dcfce7;color:#166534;border:1px solid #bbf7d0">✅ Amal bajarildi</div>{% endif %}
+
+  <div class="stats stats-5" style="padding:0 0 22px">
+    <div class="stat"><b>{{ stats.total_users }}</b><span>Foydalanuvchilar</span></div>
+    <div class="stat"><b>{{ stats.workers }}</b><span>Ish qidiruvchilar</span></div>
+    <div class="stat"><b>{{ stats.employers }}</b><span>Ish beruvchilar</span></div>
+    <div class="stat"><b>{{ stats.total_vacancies }}</b><span>Vakansiyalar</span></div>
+    <div class="stat"><b>{{ stats.total_applications }}</b><span>Arizalar</span></div>
+  </div>
+
+  <div class="cabinet-grid">
+
+    <div class="cabinet-card">
+      <h2>👥 Foydalanuvchilar ({{ users|length }})</h2>
+      {% if users %}
+      <div class="table-wrap">
+        <table class="table">
+          <tr>
+            <th>#</th><th>Ism</th><th>Email</th><th>Rol</th><th>Kompaniya</th><th>Amallar</th>
+          </tr>
+          {% for u in users %}
+          <tr>
+            <td>{{ u.id }}</td>
+            <td><b>{{ u.name }}</b></td>
+            <td>{{ u.email }}</td>
+            <td>
+              <form method="post" action="/admin/change-role/{{ u.id }}" class="inline-form">
+                <select name="role">
+                  <option value="worker" {% if u.role == 'worker' %}selected{% endif %}>worker</option>
+                  <option value="employer" {% if u.role == 'employer' %}selected{% endif %}>employer</option>
+                </select>
+                <button type="submit" class="btn btn-sm">Saqlash</button>
+              </form>
+            </td>
+            <td>{{ u.company or '—' }}</td>
+            <td>
+              <form method="post" action="/admin/delete-user/{{ u.id }}" onsubmit="return confirm('{{ u.name }} ni va uning barcha ma’lumotlarini o‘chirmoqchimisiz?')">
+                <button type="submit" class="btn-danger">O‘chirish</button>
+              </form>
+            </td>
+          </tr>
+          {% endfor %}
+        </table>
+      </div>
+      {% else %}
+        <p class="muted">Foydalanuvchilar yo‘q.</p>
+      {% endif %}
+    </div>
+
+    <div class="cabinet-card">
+      <h2>📋 Vakansiyalar ({{ vacancies|length }})</h2>
+      {% if vacancies %}
+        {% for j in vacancies %}
+          <div class="list-row">
+            <div>
+              <h4>{{ j.title }}</h4>
+              <div class="meta">🏢 {{ j.company }} · 📍 {{ j.region }} · 💰 {{ j.salary }}</div>
+            </div>
+            <div class="row-actions">
+              <a href="/jobs/{{ j.id }}" class="btn btn-sm">Ko‘rish</a>
+              <form method="post" action="/admin/delete-vacancy/{{ j.id }}" onsubmit="return confirm('Bu vakansiyani o‘chirmoqchimisiz?')">
+                <button type="submit" class="btn-danger">O‘chirish</button>
+              </form>
+            </div>
+          </div>
+        {% endfor %}
+      {% else %}
+        <p class="muted">Vakansiyalar yo‘q.</p>
+      {% endif %}
+    </div>
+
+  </div>
+</section>
+{% endblock %}
