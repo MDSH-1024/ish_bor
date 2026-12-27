@@ -67,35 +67,70 @@ SCHEMA = {
 }
 
 
-class SQLStorage:
-    """PostgreSQL storage. Yagona DB qatlami."""
 
+
+class SQLStorage:
     def __init__(self, dbname=None, dsn=None):
         self._lock = threading.RLock()
+
+        # Ulanish satrini aniqlash
         if dsn:
-            self._conn = psycopg.connect(dsn, row_factory=dict_row, autocommit=True)
+            conninfo = dsn
         elif dbname:
-            self._conn = psycopg.connect(dbname=dbname, row_factory=dict_row, autocommit=True)
+            conninfo = f"dbname={dbname}"
         elif os.environ.get('DATABASE_URL'):
-            self._conn = psycopg.connect(os.environ['DATABASE_URL'],
-                                         row_factory=dict_row, autocommit=True)
+            conninfo = os.environ['DATABASE_URL']
         else:
-            self._conn = psycopg.connect(dbname=os.environ.get('PGDATABASE', 'ishbor'),
-                                        row_factory=dict_row,
-                                        autocommit=True,)
+            conninfo = os.environ.get('PGDATABASE', 'ishbor')
+
+        # Muhim: Neon uchun SSL va keepalive sozlamalari
+        if 'sslmode' not in conninfo and 'neon.tech' in conninfo:
+            conninfo += '?sslmode=require'
+
+        # Ulanish puli: har safar tekshiradi va kerak bo'lsa yangi ulanish oladi
+        self._pool = ConnectionPool(
+            conninfo=conninfo,
+            min_size=1,
+            max_size=5,
+            max_idle=300,          # 5 daqiqadan ortiq bo'sh ulanishni yopadi
+            check=ConnectionPool.check_connection,  # ulanishni tekshiradi
+            kwargs={"row_factory": dict_row, "autocommit": True},
+        )
         self._init_schema()
 
+    def _get_conn(self):
+        """Puldan ishonchli ulanish oladi."""
+        return self._pool.connection()
+
+    def _init_schema(self):
+        with self._lock:
+            with self._get_conn() as conn:
+                with conn.cursor() as cur:
+                    for coll, fields in SCHEMA.items():
+                        cols_sql = ', '.join(
+                            f'{name} {definition}' for name, definition in fields
+                        )
+                        cur.execute(
+                            f'CREATE TABLE IF NOT EXISTS {coll} ({cols_sql})'
+                        )
+
+    # Qolgan metodlarda `with self._get_conn() as conn:
+    #     with conn.cursor() as cur:` o'rniga:
+    # with self._get_conn() as conn:
+    #     with conn.cursor() as cur:
+    #         ... (kod o'zgarishsiz)
     # ---------- internal ----------
     def _init_schema(self):
         with self._lock:
-            with self._conn.cursor() as cur:
-                for coll, fields in SCHEMA.items():
-                    cols_sql = ', '.join(
-                        f'{name} {definition}' for name, definition in fields
-                    )
-                    cur.execute(
-                        f'CREATE TABLE IF NOT EXISTS {coll} ({cols_sql})'
-                    )
+            with self._get_conn() as conn:
+                with conn.cursor() as cur: as cur:
+                    for coll, fields in SCHEMA.items():
+                        cols_sql = ', '.join(
+                            f'{name} {definition}' for name, definition in fields
+                        )
+                        cur.execute(
+                            f'CREATE TABLE IF NOT EXISTS {coll} ({cols_sql})'
+                        )
 
     def _check_collection(self, collection):
         if collection not in SCHEMA:
@@ -124,7 +159,8 @@ class SQLStorage:
         values = [rec[f] for f in fields]
         placeholders = ','.join(['%s'] * len(fields))
         with self._lock:
-            with self._conn.cursor() as cur:
+            with self._get_conn() as conn:
+    #     with conn.cursor() as cur: as cur:
                 cur.execute(
                     f'INSERT INTO {collection} ({",".join(fields)}) '
                     f'VALUES ({placeholders}) RETURNING id',
@@ -136,9 +172,10 @@ class SQLStorage:
     def all(self, collection):
         self._check_collection(collection)
         with self._lock:
-            with self._conn.cursor() as cur:
-                cur.execute(f'SELECT * FROM {collection}')
-                return [dict(r) for r in cur.fetchall()]
+            with self._get_conn() as conn:
+                with conn.cursor() as cur: as cur:
+                    cur.execute(f'SELECT * FROM {collection}')
+                    return [dict(r) for r in cur.fetchall()]
 
     def find(self, collection, **filters):
         self._check_collection(collection)
@@ -154,12 +191,13 @@ class SQLStorage:
                 params.append(v)
         where = ' AND '.join(conds)
         with self._lock:
-            with self._conn.cursor() as cur:
-                cur.execute(
-                    f'SELECT * FROM {collection} WHERE {where}',
-                    params,
-                )
-                return [dict(r) for r in cur.fetchall()]
+            with self._get_conn() as conn:
+                with conn.cursor() as cur: as cur:
+                    cur.execute(
+                        f'SELECT * FROM {collection} WHERE {where}',
+                        params,
+                    )
+                    return [dict(r) for r in cur.fetchall()]
 
     def find_one(self, collection, **filters):
         res = self.find(collection, **filters)
@@ -173,31 +211,34 @@ class SQLStorage:
             return None
         sets = ', '.join(f'{k}=%s' for k in fields)
         with self._lock:
-            with self._conn.cursor() as cur:
-                cur.execute(
-                    f'UPDATE {collection} SET {sets} WHERE id=%s',
-                    list(fields.values()) + [id],
-                )
-        return self.find_one(collection, id=id)
+            with self._get_conn() as conn:
+                with conn.cursor() as cur: as cur:
+                    cur.execute(
+                        f'UPDATE {collection} SET {sets} WHERE id=%s',
+                        list(fields.values()) + [id],
+                    )
+            return self.find_one(collection, id=id)
 
     def delete(self, collection, id):
         self._check_collection(collection)
         with self._lock:
-            with self._conn.cursor() as cur:
-                cur.execute(
-                    f'DELETE FROM {collection} WHERE id=%s', (id,)
-                )
-                count = cur.rowcount
-        return count > 0
+            with self._get_conn() as conn:
+                with conn.cursor() as cur: as cur:
+                    cur.execute(
+                        f'DELETE FROM {collection} WHERE id=%s', (id,)
+                    )
+                    count = cur.rowcount
+            return count > 0
 
     def reset(self):
         """Barcha jadvallarni tozalash (testlar uchun)."""
         with self._lock:
-            with self._conn.cursor() as cur:
-                tables = ', '.join(SCHEMA.keys())
-                cur.execute(
-                    f'TRUNCATE TABLE {tables} RESTART IDENTITY CASCADE'
-                )
+            with self._get_conn() as conn:
+                with conn.cursor() as cur: as cur:
+                    tables = ', '.join(SCHEMA.keys())
+                    cur.execute(
+                        f'TRUNCATE TABLE {tables} RESTART IDENTITY CASCADE'
+                    )
 
     def close(self):
         self._conn.close()
