@@ -47,7 +47,7 @@ Texnologiyalar
 - Python 3.12+
 - FastAPI, Uvicorn
 - Jinja2 (HTML shablonlar)
-- SQLite (`sqlite3`, thread-safe lock bilan)
+- postgresql 
 - bcrypt (parol hashlash)
 - Starlette SessionMiddleware (session cookie)
 
@@ -62,7 +62,7 @@ Loyiha qatlamlarga bo‘lingan, ma’lumotlar bazasi bilan faqat `storage.py` is
 - `worker.py` — `Worker(User)` (ish qidirish, ariza, saqlash, rezyume)
 - `work_giver.py` — `WorkGiver(User)` (e’lon joylash, arizalarni ko‘rish)
 - `admin.py` — `Admin` (mustaqil class, alohida jadval)
-- `storage.py` — yagona SQLite qatlami (insert, all, find, find_one, update, delete)
+- `storage.py` — yagona postgresql qatlami (insert, all, find, find_one, update, delete)
 - `constants.py` — hududlar, kategoriyalar, ish turlari, xizmatlar ro‘yxati
 - `seed.py` — demo ma’lumotlar va `.env` o‘qish
 - `create_admin.py` — admin yaratish skripti
@@ -73,7 +73,7 @@ Loyiha tuzilmasi
 - `app.py` — FastAPI ilovasi
 - `main.py` — CLI
 - `user.py`, `worker.py`, `work_giver.py`, `admin.py` — domen classlari
-- `storage.py` — SQLite qatlami
+- `storage.py` — postgresql qatlami
 - `constants.py` — statik ro‘yxatlar
 - `seed.py`, `create_admin.py` — yordamchi skriptlar
 - `templates/` — HTML shablonlar
